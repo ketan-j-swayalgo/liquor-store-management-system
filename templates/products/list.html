@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Spirits & Products Catalog — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-box-seam-fill text-warning me-2"></i>Spirits & Products Catalog</h3>
+        <p class="text-muted small mb-0">Complete master inventory of spirits, wines, beers, bottle capacities, barcodes, and pricing tiers.</p>
+    </div>
+    {% if can_manage %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'products:categories' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-tag me-1"></i> Categories
+            </a>
+            <a href="{% url 'products:brands' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-award me-1"></i> Brands & Distilleries
+            </a>
+            <a href="{% url 'products:create' %}" class="btn btn-brand btn-sm px-3">
+                <i class="bi bi-plus-circle me-1"></i> Add New Spirit
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Visual Category Mini Showcase -->
+<div class="row g-2 mb-4">
+    <div class="col-6 col-md-3">
+        <a href="{% url 'products:list' %}?q=whiskey" class="text-decoration-none">
+            <div class="card border-0 shadow-sm overflow-hidden" style="height: 90px; border-radius: 10px;">
+                <div class="row g-0 h-100">
+                    <div class="col-4">
+                        <img src="{% static 'img/cat_whiskey.jpg' %}" alt="Whiskey" class="w-100 h-100" style="object-fit: cover;">
+                    </div>
+                    <div class="col-8 d-flex flex-column justify-content-center p-2 bg-white">
+                        <div class="fw-bold small text-dark">Whiskey & Scotch</div>
+                        <span class="text-muted fs-xs">Bourbon & Single Malt</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{% url 'products:list' %}?q=wine" class="text-decoration-none">
+            <div class="card border-0 shadow-sm overflow-hidden" style="height: 90px; border-radius: 10px;">
+                <div class="row g-0 h-100">
+                    <div class="col-4">
+                        <img src="{% static 'img/cat_wine.jpg' %}" alt="Wine" class="w-100 h-100" style="object-fit: cover;">
+                    </div>
+                    <div class="col-8 d-flex flex-column justify-content-center p-2 bg-white">
+                        <div class="fw-bold small text-dark">Fine Wine</div>
+                        <span class="text-muted fs-xs">Red, White & Rosé</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{% url 'products:list' %}?q=beer" class="text-decoration-none">
+            <div class="card border-0 shadow-sm overflow-hidden" style="height: 90px; border-radius: 10px;">
+                <div class="row g-0 h-100">
+                    <div class="col-4">
+                        <img src="{% static 'img/cat_beer.jpg' %}" alt="Beer" class="w-100 h-100" style="object-fit: cover;">
+                    </div>
+                    <div class="col-8 d-flex flex-column justify-content-center p-2 bg-white">
+                        <div class="fw-bold small text-dark">Craft Beers</div>
+                        <span class="text-muted fs-xs">IPAs, Ales & Stouts</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{% url 'products:list' %}?q=vodka" class="text-decoration-none">
+            <div class="card border-0 shadow-sm overflow-hidden" style="height: 90px; border-radius: 10px;">
+                <div class="row g-0 h-100">
+                    <div class="col-4">
+                        <img src="{% static 'img/cat_vodka.jpg' %}" alt="Vodka" class="w-100 h-100" style="object-fit: cover;">
+                    </div>
+                    <div class="col-8 d-flex flex-column justify-content-center p-2 bg-white">
+                        <div class="fw-bold small text-dark">Vodka & Botanicals</div>
+                        <span class="text-muted fs-xs">Clear Spirits & Gin</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white">
+    <form class="row g-2 align-items-center" method="get">
+        <div class="col-md-3">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input class="form-control border-start-0" name="q" placeholder="Search Name, SKU, Barcode..." value="{{ request.GET.q|default:'' }}">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <select class="form-select form-select-sm" name="category">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                    <option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select class="form-select form-select-sm" name="brand">
+                <option value="">All Distilleries / Brands</option>
+                {% for b in brands %}
+                    <option value="{{ b.pk }}" {% if request.GET.brand == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select class="form-select form-select-sm" name="status">
+                <option value="active" {% if request.GET.status == 'active' or not request.GET.status %}selected{% endif %}>Active In-Stock</option>
+                <option value="archived" {% if request.GET.status == 'archived' %}selected{% endif %}>Archived Catalog</option>
+                <option value="all" {% if request.GET.status == 'all' %}selected{% endif %}>All Records</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-sm btn-dark flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+            <a href="{% url 'products:list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Products Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th style="width: 48px;"></th>
+                    <th>Product & Brand</th>
+                    <th>Category</th>
+                    <th>SKU / Barcode</th>
+                    <th>Bottle Size</th>
+                    <th class="text-end">Selling Price</th>
+                    {% if show_cost %}
+                        <th class="text-end">Cost Basis</th>
+                    {% endif %}
+                    <th class="text-center">Current Stock</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in object_list %}
+                    <tr>
+                        <td class="text-center">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light text-warning" style="width: 32px; height: 32px; border: 1px solid #e2e8f0;">
+                                <i class="bi bi-droplet-fill"></i>
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'products:detail' p.pk %}" class="fw-bold text-dark text-decoration-none">
+                                {{ p.name }}
+                            </a>
+                            <div class="text-muted small">
+                                {{ p.brand.name|default:"Independent" }}
+                                {% if not p.is_active %}
+                                    <span class="badge bg-secondary ms-1">Archived</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ p.category.name|default:"General" }}</span>
+                        </td>
+                        <td class="small font-monospace text-muted">
+                            <div><code>{{ p.sku }}</code></div>
+                            <small class="text-muted">{{ p.barcode|default:"--" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ p.volume_ml }}ml</span>
+                            {% if p.alcohol_percentage %}
+                                <div class="text-muted fs-xs">{{ p.alcohol_percentage }}% ABV</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold text-success fs-6">₹{{ p.selling_price }}</td>
+                        {% if show_cost %}
+                            <td class="text-end small text-muted">₹{{ p.purchase_price }}</td>
+                        {% endif %}
+                        <td class="text-center">
+                            <span class="fw-bold {% if p.is_low_stock %}text-danger{% else %}text-dark{% endif %}">
+                                {{ p.current_stock }}
+                            </span>
+                            {% if p.is_low_stock %}
+                                <div class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 0.65rem;">
+                                    <i class="bi bi-exclamation-triangle"></i> Low Stock
+                                </div>
+                            {% else %}
+                                <div class="text-muted fs-xs">units</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'products:detail' p.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="View Dossier">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if can_manage %}
+                                <a href="{% url 'products:update' p.pk %}" class="btn btn-sm btn-light border py-1 px-2" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-5">
+                            <i class="bi bi-search fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                            No products found matching your search filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <small class="text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} products</small>
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

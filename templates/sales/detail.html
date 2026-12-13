@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Invoice {{ sale.invoice_number }} — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white rounded-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <img src="{% static 'img/logo.jpg' %}" alt="Store Logo" class="rounded-circle shadow-sm" style="width: 52px; height: 52px; object-fit: cover; border: 2px solid #d97706;">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h3 class="fw-bold mb-0 display-font">Invoice #{{ sale.invoice_number }}</h3>
+                    {% if sale.status == 'completed' %}
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Completed</span>
+                    {% elif sale.status == 'partial_return' %}
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">Partial Return</span>
+                    {% elif sale.status == 'returned' %}
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">Fully Returned</span>
+                    {% else %}
+                        <span class="badge bg-secondary">{{ sale.get_status_display }}</span>
+                    {% endif %}
+                </div>
+                <p class="text-muted small mb-0 mt-1">
+                    Gandharv Hotel &bull; Recorded on {{ sale.created_at|date:"d F Y, h:i A" }}
+                </p>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            {% if can_refund and sale.status != 'returned' and sale.status != 'cancelled' %}
+                <a href="{% url 'sales:return' sale.pk %}" class="btn btn-outline-warning btn-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Process Return
+                </a>
+            {% endif %}
+            <a href="{% url 'sales:thermal_receipt' sale.pk %}" target="_blank" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-printer me-1"></i> Thermal Receipt
+            </a>
+            <a href="{% url 'sales:pdf_invoice' sale.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF Invoice
+            </a>
+            <a href="{% url 'sales:list' %}" class="btn btn-light border btn-sm">
+                &larr; Back
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="text-muted small fw-semibold text-uppercase mb-2">Invoice Info</div>
+            <div class="small mb-1"><strong>Invoice:</strong> {{ sale.invoice_number }}</div>
+            <div class="small mb-1"><strong>Cashier:</strong> {{ sale.cashier.username }} ({{ sale.cashier.get_role_display }})</div>
+            <div class="small mb-1"><strong>Date:</strong> {{ sale.created_at|date:"d-M-Y H:i:s" }}</div>
+            {% if sale.notes %}
+                <div class="small mt-2 p-2 bg-light rounded text-muted"><strong>Notes:</strong> {{ sale.notes }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="text-muted small fw-semibold text-uppercase mb-2">Customer & Payment</div>
+            <div class="small mb-1"><strong>Customer:</strong> {{ sale.customer_name }}</div>
+            {% if sale.customer %}
+                <div class="small mb-1"><strong>Phone:</strong> {{ sale.customer.phone }}</div>
+                <div class="small mb-1"><strong>Email:</strong> {{ sale.customer.email|default:"N/A" }}</div>
+            {% endif %}
+            <div class="small mb-1"><strong>Payment Method:</strong> {{ sale.get_payment_method_display }}</div>
+            {% if sale.payment_reference %}
+                <div class="small mb-1"><strong>Reference #:</strong> {{ sale.payment_reference }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="text-muted small fw-semibold text-uppercase mb-2">Financial Summary</div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Subtotal:</span>
+                <span>₹{{ sale.subtotal }}</span>
+            </div>
+            {% if sale.discount_amount > 0 %}
+                <div class="d-flex justify-content-between small mb-1 text-danger">
+                    <span>Discount:</span>
+                    <span>-₹{{ sale.discount_amount }}</span>
+                </div>
+            {% endif %}
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Tax Amount:</span>
+                <span>₹{{ sale.tax_amount }}</span>
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-dark pt-2 border-top mt-1">
+                <span>Grand Total:</span>
+                <span class="text-success">₹{{ sale.grand_total }}</span>
+            </div>
+            {% if sale.payment_method == 'cash' %}
+                <div class="d-flex justify-content-between small text-muted mt-2 pt-2 border-top">
+                    <span>Tendered: ₹{{ sale.amount_tendered }}</span>
+                    <span>Change: ₹{{ sale.change_due }}</span>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Items Table -->
+<div class="card border-0 shadow-sm bg-white p-3 mb-4">
+    <h5 class="fw-bold mb-3">Purchased Items</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Item Description</th>
+                    <th>SKU / Barcode</th>
+                    <th class="text-center">Quantity</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Tax Rate</th>
+                    <th class="text-end">Tax Amount</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="fw-semibold">
+                            {{ item.product.name }}
+                            <span class="badge bg-light text-dark border ms-1">{{ item.product.volume_ml }}ml</span>
+                        </td>
+                        <td class="small text-muted font-monospace">{{ item.product.sku }} / {{ item.product.barcode }}</td>
+                        <td class="text-center fw-bold">{{ item.quantity }}</td>
+                        <td class="text-end">₹{{ item.unit_price }}</td>
+                        <td class="text-end text-muted small">{{ item.tax_rate }}%</td>
+                        <td class="text-end text-muted small">₹{{ item.tax_amount }}</td>
+                        <td class="text-end fw-bold">₹{{ item.total_price }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Linked Returns & Refunds -->
+{% if returns %}
+    <div class="card border-0 shadow-sm bg-white p-3">
+        <h5 class="fw-bold text-danger mb-3"><i class="bi bi-arrow-counterclockwise"></i> Linked Returns / Refunds</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Return #</th>
+                        <th>Date</th>
+                        <th>Processed By</th>
+                        <th>Reason</th>
+                        <th>Refund Amount</th>
+                        <th>Refund Method</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ret in returns %}
+                        <tr>
+                            <td class="fw-bold font-monospace">{{ ret.return_number }}</td>
+                            <td class="small text-muted">{{ ret.return_date|date:"d M Y, h:i A" }}</td>
+                            <td class="small">{{ ret.processed_by.username }}</td>
+                            <td class="small">{{ ret.reason }}</td>
+                            <td class="fw-bold text-danger">₹{{ ret.refund_amount }}</td>
+                            <td><span class="badge bg-light text-dark border text-uppercase">{{ ret.get_refund_payment_method_display }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

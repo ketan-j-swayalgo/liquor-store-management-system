@@ -1,0 +1,21 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django Environment & Local Database
+.env
+db.sqlite3
+db.sqlite3-journal
+
+# MS Office temporary lock files
+~$*.docx
+~$*.pptx
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

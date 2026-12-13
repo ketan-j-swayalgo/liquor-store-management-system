@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}User Management — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-people-gear text-warning me-2"></i>Staff & Operator Permissions</h3>
+        <p class="text-muted small mb-0">Role-based access controls for Administrators, Managers, Cashiers, and Stock Auditors.</p>
+    </div>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-brand btn-sm px-3">
+        <i class="bi bi-person-plus me-1"></i> Register New Staff Member
+    </a>
+</div>
+
+<!-- Users Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Assigned Role</th>
+                    <th>Status</th>
+                    <th>Last Login</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td class="fw-bold">{{ u.username }}</td>
+                        <td>{{ u.get_full_name|default:"—" }}</td>
+                        <td class="small text-muted">{{ u.email|default:"—" }}</td>
+                        <td>
+                            <span class="badge badge-role-{{ u.role }} text-uppercase" style="font-size: 0.7rem;">
+                                {{ u.get_role_display }}
+                            </span>
+                            {% if u.is_superuser %}
+                                <span class="badge bg-dark" style="font-size: 0.65rem;">SUPERUSER</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ u.last_login|date:"d M Y, h:i A"|default:"Never" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'accounts:user_update' u.pk %}" class="btn btn-sm btn-light border py-0 px-2" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% if u != request.user %}
+                                <form method="post" action="{% url 'accounts:user_toggle_active' u.pk %}" class="d-inline" onsubmit="return confirm('Toggle active status for {{ u.username }}?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-light border py-0 px-2 {% if u.is_active %}text-danger{% else %}text-success{% endif %}" title="Toggle Active">
+                                        <i class="bi {% if u.is_active %}bi-person-slash{% else %}bi-person-check{% endif %}"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Tax Summary — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-receipt-cutoff text-warning me-2"></i>Statutory Tax &amp; Excise Summary
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">Excise Audit</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} &bull; "Consolidated taxation breakdown by excise slabs, taxable base, and statutory remittances."</p>
+    </div>
+    <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Reports Hub
+    </a>
+</div>
+
+<!-- Date Filter -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit End Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-funnel me-1"></i> Audit Tax Slabs
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Total Taxable Turnover</div>
+            <div class="fs-4 fw-bold text-dark mt-1 price-display">₹{{ total_taxable|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Net sales excluding tax</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Statutory Taxes Collected</div>
+            <div class="fs-4 fw-bold text-primary mt-1 price-display">₹{{ total_tax|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Excise &amp; state levies</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tax Slabs Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="font-heading fw-bold mb-0">Tax Slabs Audit</h5>
+        <span class="badge bg-light text-dark border">{{ items|length }} Slabs</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Tax Rate Slab</th>
+                    <th class="text-center">Total Items Sold</th>
+                    <th class="text-end">Taxable Amount (Excl. Tax)</th>
+                    <th class="text-end">Tax Collected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in items %}
+                    <tr>
+                        <td class="fw-bold font-mono">
+                            <span class="badge bg-light text-dark border">{{ row.tax_rate }}% Slab</span>
+                        </td>
+                        <td class="text-center font-mono">{{ row.item_count }} bottles</td>
+                        <td class="text-end price-display">₹{{ row.taxable_amount|floatformat:2 }}</td>
+                        <td class="text-end fw-bold text-primary price-display">₹{{ row.tax_amount|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-5 font-dialogue">No tax records during this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

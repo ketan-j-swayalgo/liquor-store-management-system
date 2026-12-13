@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Movement Ledger - LiquorStore Manager{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="h3 fw-bold text-dark mb-1">
+      <i class="bi bi-clock-history text-primary me-2"></i>Stock Movement Ledger
+    </h2>
+    <p class="text-muted small mb-0">Complete immutable audit trail of inventory adjustments, receipts, FEFO deductions, and returns.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'inventory:levels' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-boxes me-1"></i> Stock Levels
+    </a>
+    {% if perms.inventory.add_stockmovement or request.user.role in 'admin,manager,inventory' %}
+    <a href="{% url 'inventory:receive' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-box-arrow-in-down me-1"></i> Receive Stock
+    </a>
+    <a href="{% url 'inventory:adjust' %}" class="btn btn-warning btn-sm text-dark">
+      <i class="bi bi-sliders me-1"></i> Adjust Stock
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" name="search" class="form-control border-start-0" placeholder="Filter by product or reason..." value="{{ request.GET.search|default:'' }}">
+        </div>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-dark">Filter</button>
+        {% if request.GET.product or request.GET.search %}
+        <a href="{% url 'inventory:ledger' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+      <div class="col text-end">
+        <span class="badge bg-light text-dark border">
+          <i class="bi bi-list-check me-1"></i>{{ movements|length }} Latest Records
+        </span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light text-uppercase fs-xs">
+        <tr>
+          <th style="width: 160px;">Date & Time</th>
+          <th>Product</th>
+          <th>Action / Type</th>
+          <th class="text-center">Quantity</th>
+          <th>Batch Number</th>
+          <th>Reference & Reason</th>
+          <th>Authorized User</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td class="small text-muted">
+            <i class="bi bi-calendar3 me-1"></i>{{ m.created_at|date:"Y-m-d H:i" }}
+          </td>
+          <td>
+            <a href="{% url 'products:detail' m.product.pk %}" class="fw-semibold text-decoration-none text-dark">
+              {{ m.product.name }}
+            </a>
+            <div class="text-muted small">{{ m.product.volume_ml }}ml · {{ m.product.category.name|default:"General" }}</div>
+          </td>
+          <td>
+            {% if m.kind == 'receipt' %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-box-arrow-in-down me-1"></i>Receipt</span>
+            {% elif m.kind == 'sale' %}
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-cart-check me-1"></i>Sale FEFO</span>
+            {% elif m.kind == 'return' %}
+              <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-arrow-counterclockwise me-1"></i>Return</span>
+            {% elif m.kind == 'adjustment' %}
+              <span class="badge bg-warning-subtle text-dark border border-warning-subtle"><i class="bi bi-sliders me-1"></i>Adjustment</span>
+            {% elif m.kind == 'damage' %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-x-octagon me-1"></i>Damage / Spoilage</span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-secondary">{{ m.get_kind_display }}</span>
+            {% endif %}
+          </td>
+          <td class="text-center fw-bold">
+            {% if m.quantity > 0 %}
+              <span class="text-success">+{{ m.quantity }}</span>
+            {% else %}
+              <span class="text-danger">{{ m.quantity }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.batch %}
+              <code class="text-primary fw-bold">{{ m.batch.batch_number }}</code>
+              {% if m.batch.expiry_date %}
+                <div class="text-muted fs-xs">Exp: {{ m.batch.expiry_date|date:"Y-m-d" }}</div>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.reference %}
+              <span class="badge bg-light text-dark border me-1">{{ m.reference }}</span>
+            {% endif %}
+            <span class="text-muted small">{{ m.reason|default:"Standard transaction" }}</span>
+          </td>
+          <td>
+            {% if m.user %}
+              <span class="badge bg-light text-secondary border">
+                <i class="bi bi-person me-1"></i>{{ m.user.username }}
+              </span>
+            {% else %}
+              <span class="text-muted small">System Automated</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            No inventory movement records found matching your filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

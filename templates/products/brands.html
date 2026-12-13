@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Brands & Manufacturers — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-buildings-fill text-warning me-2"></i>Distilleries &amp; Brands
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">{{ brands|length }} Producers</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Catalog heritage Scottish distilleries, boutique wineries, and world-class spirit producers."</p>
+    </div>
+    <a href="{% url 'products:list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Catalog
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm p-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-3 mb-3">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Heritage Directory</span>
+                <h5 class="font-heading fw-bold mt-1 mb-0">Add Distillery / Brand</h5>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Brand / Estate Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Macallan, Johnnie Walker..." required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Parent Distiller / Manufacturer</label>
+                    <input type="text" name="manufacturer" class="form-control" placeholder="e.g. Edrington Group, Diageo, Pernod Ricard...">
+                </div>
+                <button type="submit" class="btn btn-brand w-100 shadow-sm py-2">
+                    <i class="bi bi-plus-circle me-1"></i> Save Distillery Profile
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm bg-white p-3 p-md-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h5 class="font-heading fw-bold mb-0">Registered Brands</h5>
+                <span class="badge bg-light text-dark border">{{ brands|length }} Estates</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-custom">
+                    <thead>
+                        <tr>
+                            <th>Brand Name</th>
+                            <th>Distillery / Manufacturer</th>
+                            <th class="text-end">Curated Labels</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in brands %}
+                            <tr>
+                                <td class="fw-bold font-heading">
+                                    <i class="bi bi-award text-warning me-2"></i>{{ b.name }}
+                                </td>
+                                <td class="small text-muted">{{ b.manufacturer|default:"Independent" }}</td>
+                                <td class="text-end">
+                                    <span class="badge bg-light text-dark border fw-semibold">{{ b.product_count }} products</span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted py-5 font-dialogue">No distilleries or brands recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

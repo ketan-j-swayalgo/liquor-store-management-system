@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Edit User: {{ form.instance.username }}{% else %}Add User{% endif %} — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h3 class="font-heading fw-bold mb-1">
+                    <i class="bi bi-person-badge text-warning me-2"></i>
+                    {% if form.instance.pk %}Edit Staff Member: {{ form.instance.username }}{% else %}Register System Staff{% endif %}
+                </h3>
+                <p class="text-muted small mb-0 font-dialogue">Manage system access tiers, credentials, and operational responsibilities.</p>
+            </div>
+            <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Staff Directory
+            </a>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-3 mb-3">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Authentication &amp; Role Mandates</span>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Username <span class="text-danger">*</span></label>
+                        {{ form.username }}
+                        {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Role / Security Tier <span class="text-danger">*</span></label>
+                        {{ form.role }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">First Name</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Last Name</label>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-muted">Official Email Address</label>
+                        {{ form.email }}
+                    </div>
+
+                    {% if not form.instance.pk %}
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold small text-muted">Password <span class="text-danger">*</span></label>
+                            {{ form.password }}
+                            {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold small text-muted">Confirm Password <span class="text-danger">*</span></label>
+                            {{ form.confirm_password }}
+                            {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+                        </div>
+                    {% else %}
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small text-muted">Change Password (leave blank to keep unchanged)</label>
+                            {{ form.new_password }}
+                        </div>
+                    {% endif %}
+
+                    <div class="col-12">
+                        <div class="form-check p-3 bg-light rounded-3 border">
+                            {{ form.is_active }}
+                            <label class="form-check-label small fw-semibold text-dark ms-2" for="{{ form.is_active.id_for_label }}">
+                                Active Operator Account (Permitted to sign in and execute transactions)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-end gap-2">
+                    <a href="{% url 'accounts:user_list' %}" class="btn btn-light border px-4">Cancel</a>
+                    <button type="submit" class="btn btn-brand px-4 shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Save Staff Member
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

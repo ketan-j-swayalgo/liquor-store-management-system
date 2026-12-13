@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ object.name }} — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<!-- Product Hero Showcase Banner -->
+<div class="card border-0 shadow-lg overflow-hidden mb-4" style="border-radius: 16px; background: linear-gradient(135deg, #090e1a 0%, #16223b 100%); border: 1px solid rgba(217,119,6,0.3);">
+  <div class="row g-0 align-items-center">
+    <div class="col-md-3 col-lg-2 text-center p-3">
+      {% if 'whiskey' in object.category.name|lower or 'scotch' in object.category.name|lower or 'bourbon' in object.category.name|lower %}
+        <img src="{% static 'img/cat_whiskey.jpg' %}" alt="{{ object.name }}" class="rounded-4 shadow-lg" style="width: 130px; height: 130px; object-fit: cover; border: 3px solid #d97706;">
+      {% elif 'wine' in object.category.name|lower or 'champagne' in object.category.name|lower %}
+        <img src="{% static 'img/cat_wine.jpg' %}" alt="{{ object.name }}" class="rounded-4 shadow-lg" style="width: 130px; height: 130px; object-fit: cover; border: 3px solid #d97706;">
+      {% elif 'beer' in object.category.name|lower or 'ale' in object.category.name|lower %}
+        <img src="{% static 'img/cat_beer.jpg' %}" alt="{{ object.name }}" class="rounded-4 shadow-lg" style="width: 130px; height: 130px; object-fit: cover; border: 3px solid #d97706;">
+      {% else %}
+        <img src="{% static 'img/cat_vodka.jpg' %}" alt="{{ object.name }}" class="rounded-4 shadow-lg" style="width: 130px; height: 130px; object-fit: cover; border: 3px solid #d97706;">
+      {% endif %}
+    </div>
+    <div class="col-md-9 col-lg-10 p-3 p-md-4 text-white">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="h3 fw-bold mb-0 text-white display-font">{{ object.name }}</h2>
+            {% if object.is_active %}
+              <span class="badge bg-success bg-opacity-75 border border-success">Active In-Stock</span>
+            {% else %}
+              <span class="badge bg-danger bg-opacity-75 border border-danger">Archived</span>
+            {% endif %}
+            {% if object.is_low_stock %}
+              <span class="badge bg-warning text-dark fw-bold">
+                <i class="bi bi-exclamation-triangle me-1"></i>Low Stock Alert
+              </span>
+            {% endif %}
+          </div>
+          <p class="text-white-50 small mb-0">
+            Category: <strong class="text-warning">{{ object.category.name|default:"Spirits" }}</strong> &bull;
+            Distillery / Brand: <strong class="text-white">{{ object.brand.name|default:"Independent" }}</strong> &bull;
+            SKU: <code class="text-warning">{{ object.sku }}</code> &bull;
+            Barcode: <code class="text-info">{{ object.barcode|default:"N/A" }}</code>
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'products:list' %}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Catalog
+          </a>
+          {% if can_manage %}
+          <a href="{% url 'products:update' object.pk %}" class="btn btn-brand btn-sm">
+            <i class="bi bi-pencil me-1"></i> Edit Product
+          </a>
+          <form method="post" action="{% url 'products:archive' object.pk %}" class="d-inline" onsubmit="return confirm('Are you sure you want to change archive status?');">
+            {% csrf_token %}
+            <button class="btn btn-sm {% if object.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+              {% if object.is_active %}
+                <i class="bi bi-archive me-1"></i> Archive
+              {% else %}
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Restore
+              {% endif %}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sommelier Dialogue & Tasting Profile -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white rounded-3" style="border-left: 4px solid #d97706 !important;">
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <span class="cellar-motto"><i class="bi bi-award me-1"></i>Sommelier Dialogue & Palate Profile</span>
+  </div>
+  <div class="tasting-dialogue my-2">
+    &ldquo;Characterized by warm amber hues and rich aroma. Opens with toasted oak tannins, dried fruit undertones, and a smooth, lingering spice finish.&rdquo;
+  </div>
+  <div class="text-muted small">
+    Serving Recommendation: <span class="fw-semibold text-dark">Neat in crystal tumbler or cellar temperature (15–18&deg;C)</span>
+  </div>
+</div>
+
+<!-- Metrics Cards Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-sm-6">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Current Available Stock</div>
+        <div class="d-flex align-items-baseline mt-2">
+          <span class="fs-2 fw-bold {% if object.is_low_stock %}text-danger{% else %}text-dark{% endif %}">
+            {{ object.current_stock }}
+          </span>
+          <span class="text-muted ms-2 small">Units ({{ object.volume_ml }}ml)</span>
+        </div>
+        <div class="small text-muted mt-1">Reorder threshold: {{ object.reorder_level }} units</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3 col-sm-6">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Retail Price (MRP)</div>
+        <div class="d-flex align-items-baseline mt-2">
+          <span class="fs-2 fw-bold text-success">₹{{ object.selling_price }}</span>
+          <span class="text-muted ms-2 small">incl. standard tax</span>
+        </div>
+        <div class="small text-muted mt-1">POS Billing Rate</div>
+      </div>
+    </div>
+  </div>
+
+  {% if show_cost %}
+  <div class="col-md-3 col-sm-6">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Purchase Cost</div>
+        <div class="d-flex align-items-baseline mt-2">
+          <span class="fs-2 fw-bold text-primary">₹{{ object.purchase_price }}</span>
+          <span class="text-muted ms-2 small">cost basis</span>
+        </div>
+        <div class="small text-muted mt-1">
+          Gross Unit Margin: <strong class="text-dark">₹{{ object.margin }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3 col-sm-6">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase fw-semibold">Stock Valuation</div>
+        <div class="d-flex align-items-baseline mt-2">
+          <span class="fs-2 fw-bold text-dark">
+            ₹{{ object.current_stock|default:0|floatformat:2 }}
+          </span>
+          <span class="text-muted ms-2 small">at current cost</span>
+        </div>
+        <div class="small text-muted mt-1">FEFO tracked balance</div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-md-6 col-sm-12">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body d-flex flex-column justify-content-center">
+        <div class="text-muted small text-uppercase fw-semibold">Bottle Specification</div>
+        <div class="mt-2 text-dark fs-5">
+          Volume: <strong>{{ object.volume_ml }} ml</strong> &bull; ABV: <strong>{{ object.alcohol_percentage|default:"--" }}%</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Specifications & Batches -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3 border-0">
+        <h5 class="fw-bold mb-0 text-dark display-font"><i class="bi bi-info-circle text-primary me-2"></i>Product Specifications</h5>
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Barcode (UPC/EAN)</span>
+            <span class="font-monospace fw-semibold">{{ object.barcode|default:"Not Barcoded" }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">SKU Code</span>
+            <span class="font-monospace fw-semibold">{{ object.sku }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Category</span>
+            <span class="fw-semibold">{{ object.category.name|default:"--" }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Brand & Distillery</span>
+            <span class="fw-semibold">{{ object.brand.name|default:"--" }} {% if object.brand.manufacturer %}<small class="text-muted">({{ object.brand.manufacturer }})</small>{% endif %}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Bottle Size</span>
+            <span class="fw-semibold">{{ object.volume_ml }} ml</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Alcohol Percentage</span>
+            <span class="fw-semibold">{{ object.alcohol_percentage|default:"--" }}% ABV</span>
+          </li>
+          {% if object.primary_supplier %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Primary Supplier</span>
+            <a href="{% url 'suppliers:detail' object.primary_supplier.pk %}" class="text-decoration-none fw-semibold">
+              {{ object.primary_supplier.name }}
+            </a>
+          </li>
+          {% endif %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="text-muted small">Last Updated</span>
+            <span class="text-muted small">{{ object.updated_at|date:"Y-m-d H:i" }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0 text-dark display-font"><i class="bi bi-boxes text-success me-2"></i>Active Stock Batches (FEFO)</h5>
+        <span class="badge bg-light text-dark border">{{ batches|length }} Batches</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light fs-xs text-uppercase">
+              <tr>
+                <th>Batch #</th>
+                <th>Qty in Stock</th>
+                <th>Expiry Date</th>
+                {% if show_cost %}<th>Unit Cost</th>{% endif %}
+                <th>Received</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in batches %}
+              <tr>
+                <td><code class="fw-bold text-primary">{{ b.batch_number }}</code></td>
+                <td><span class="badge bg-primary-subtle text-primary">{{ b.quantity }} units</span></td>
+                <td>
+                  {% if b.expiry_date %}
+                    {{ b.expiry_date|date:"Y-m-d" }}
+                  {% else %}
+                    <span class="text-muted small">Non-perishable</span>
+                  {% endif %}
+                </td>
+                {% if show_cost %}<td>₹{{ b.unit_cost }}</td>{% endif %}
+                <td class="text-muted small">{{ b.received_at|date:"Y-m-d" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">
+                  <i class="bi bi-box-seam fs-2 d-block mb-1"></i>
+                  No active stock batches found for this product.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Movements History -->
+{% if movements %}
+<div class="card shadow-sm border-0">
+  <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+    <h5 class="fw-bold mb-0 text-dark display-font"><i class="bi bi-clock-history text-secondary me-2"></i>Recent Inventory Movements</h5>
+    <a href="{% url 'inventory:ledger' %}?product={{ object.pk }}" class="btn btn-outline-secondary btn-sm">
+      View Full Ledger
+    </a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light fs-xs text-uppercase">
+          <tr>
+            <th>Date & Time</th>
+            <th>Type</th>
+            <th class="text-center">Quantity Delta</th>
+            <th>Batch</th>
+            <th>Authorized User</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in movements %}
+          <tr>
+            <td class="text-muted small">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ m.get_kind_display }}</span>
+            </td>
+            <td class="text-center fw-bold">
+              {% if m.quantity > 0 %}
+                <span class="text-success">+{{ m.quantity }}</span>
+              {% else %}
+                <span class="text-danger">{{ m.quantity }}</span>
+              {% endif %}
+            </td>
+            <td><code>{{ m.batch.batch_number|default:"--" }}</code></td>
+            <td class="text-muted small">{{ m.user.username|default:"System" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

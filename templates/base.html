@@ -1,0 +1,406 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Gandharv Hotel — Luxury Liquor & POS{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/jpeg" href="{% static 'img/logo.jpg' %}">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <!-- Custom Styles -->
+    <link href="{% static 'css/app.css' %}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Navbar -->
+    <header class="navbar navbar-dark top-navbar px-3 py-2 sticky-top">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-light d-lg-none me-1" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="{% url 'dashboard:index' %}">
+                <img src="{% static 'img/logo.jpg' %}" alt="Logo" class="brand-logo-img">
+                <div class="d-flex flex-column" style="line-height: 1.1;">
+                    <span class="brand-text">Gandharv Hotel</span>
+                    <span class="brand-subtitle d-none d-sm-inline">Fine Spirits &bull; POS &bull; ERP</span>
+                </div>
+                <span class="brand-badge ms-2 d-none d-md-inline">PRO</span>
+            </a>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 gap-sm-3">
+            {% if user.is_authenticated %}
+                <!-- Live Cellar Clock -->
+                <div class="live-clock-badge d-none d-xl-flex" title="Cellar System Local Time">
+                    <span class="pulse-dot"></span>
+                    <i class="bi bi-clock-history"></i>
+                    <span id="liveClockDisplay">Live Time</span>
+                </div>
+
+                <!-- Command Palette Trigger Button (Ctrl + K) -->
+                <button type="button" class="btn btn-sm btn-outline-light text-muted d-none d-md-flex align-items-center gap-2 border-secondary"
+                        data-bs-toggle="modal" data-bs-target="#commandPaletteModal"
+                        style="background: rgba(255,255,255,0.06); font-size: 0.78rem; border-radius: 8px;"
+                        title="Command Palette (Ctrl + K)">
+                    <i class="bi bi-search text-warning"></i>
+                    <span class="text-light text-opacity-75">Quick Jump...</span>
+                    <kbd class="bg-dark text-warning border border-secondary px-1 py-0 rounded" style="font-size: 0.65rem;">Ctrl+K</kbd>
+                </button>
+
+                <!-- Quick POS Button for Cashiers, Managers, Admins -->
+                <a href="{% url 'pos:terminal' %}" class="btn btn-sm btn-pos px-2 px-sm-3 d-flex align-items-center gap-1 shadow-sm" title="POS Register">
+                    <i class="bi bi-calculator"></i>
+                    <span class="d-none d-sm-inline">POS Terminal</span>
+                    <span class="d-sm-none">POS</span>
+                </a>
+
+                <!-- Notifications Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light position-relative dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell"></i>
+                        {% if unread_notifications_count > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ unread_notifications_count }}
+                            </span>
+                        {% endif %}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: 300px; max-width: 360px;">
+                        <li class="dropdown-header d-flex justify-content-between align-items-center">
+                            <span>Notifications ({{ unread_notifications_count }} unread)</span>
+                            <a href="{% url 'notifications:list' %}" class="text-decoration-none small">View All</a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        {% if recent_notifications %}
+                            {% for notif in recent_notifications %}
+                                <li>
+                                    <form method="post" action="{% url 'notifications:mark_read' notif.pk %}" class="dropdown-item py-2">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-link text-start text-dark p-0 text-decoration-none w-100">
+                                            <div class="fw-semibold small text-truncate">{{ notif.title }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">{{ notif.message|truncatechars:70 }}</div>
+                                            <div class="text-secondary mt-1" style="font-size: 0.65rem;">{{ notif.created_at|timesince }} ago</div>
+                                        </button>
+                                    </form>
+                                </li>
+                            {% endfor %}
+                        {% else %}
+                            <li class="px-3 py-2 text-muted small text-center">No new notifications</li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- User Profile & Logout -->
+                <div class="d-flex align-items-center gap-2">
+                    <div class="text-end d-none d-md-block text-light" style="line-height: 1.2;">
+                        <div class="fw-semibold small">{{ user.username }}</div>
+                        <span class="badge badge-role-{{ user.effective_role }} text-uppercase" style="font-size: 0.65rem;">
+                            {{ user.get_role_display|default:user.effective_role }}
+                        </span>
+                    </div>
+                    <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Logout">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-light">Login</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- App Layout -->
+    <div class="app-layout">
+        {% if user.is_authenticated %}
+            <!-- Sidebar -->
+            <aside id="sidebarMenu" class="sidebar collapse d-lg-block">
+                <nav class="nav flex-column py-3">
+                    <div class="nav-section-title">Overview</div>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:index' %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+
+                    <div class="nav-section-title">Sales & Billing</div>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'pos' %}active{% endif %}" href="{% url 'pos:terminal' %}">
+                        <i class="bi bi-receipt"></i> POS Billing
+                    </a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'sales' and request.resolver_match.url_name != 'daily_closing' %}active{% endif %}" href="{% url 'sales:list' %}">
+                        <i class="bi bi-journal-text"></i> Invoices & Sales
+                    </a>
+                    {% if user.effective_role in 'admin,manager' %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'daily_closing' %}active{% endif %}" href="{% url 'sales:daily_closing' %}">
+                            <i class="bi bi-calendar-check"></i> Daily Closing
+                        </a>
+                    {% endif %}
+
+                    <div class="nav-section-title">Catalog & Stock</div>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'products' %}active{% endif %}" href="{% url 'products:list' %}">
+                        <i class="bi bi-box-seam"></i> Products
+                    </a>
+                    {% if user.effective_role in 'admin,manager,inventory' %}
+                        <a class="nav-link {% if request.resolver_match.app_name == 'inventory' and request.resolver_match.url_name == 'levels' %}active{% endif %}" href="{% url 'inventory:levels' %}">
+                            <i class="bi bi-layers"></i> Stock Levels
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'ledger' %}active{% endif %}" href="{% url 'inventory:ledger' %}">
+                            <i class="bi bi-clock-history"></i> Stock Movement Ledger
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'receive' %}active{% endif %}" href="{% url 'inventory:receive' %}">
+                            <i class="bi bi-box-arrow-in-down"></i> Quick Stock In
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'adjust' %}active{% endif %}" href="{% url 'inventory:adjust' %}">
+                            <i class="bi bi-sliders"></i> Stock Adjustment
+                        </a>
+                    {% endif %}
+
+                    {% if user.effective_role in 'admin,manager,inventory' %}
+                        <div class="nav-section-title">Procurement & Payables</div>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'purchases' and 'payment' not in request.path %}active{% endif %}" href="{% url 'purchases:list' %}">
+                            <i class="bi bi-cart-check"></i> Purchase Orders
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'suppliers' %}active{% endif %}" href="{% url 'suppliers:list' %}">
+                            <i class="bi bi-truck"></i> Suppliers
+                        </a>
+                        <a class="nav-link {% if 'payments' in request.path %}active{% endif %}" href="{% url 'purchases:payment_list' %}">
+                            <i class="bi bi-credit-card-2-back"></i> Supplier Payments
+                        </a>
+                    {% endif %}
+
+                    <div class="nav-section-title">People & Operations</div>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'customers' %}active{% endif %}" href="{% url 'customers:list' %}">
+                        <i class="bi bi-people"></i> Customers
+                    </a>
+                    {% if user.effective_role in 'admin,manager' %}
+                        <a class="nav-link {% if request.resolver_match.app_name == 'expenses' %}active{% endif %}" href="{% url 'expenses:list' %}">
+                            <i class="bi bi-wallet2"></i> Store Expenses
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}" href="{% url 'reports:index' %}">
+                            <i class="bi bi-bar-chart-line"></i> Reports & Analytics
+                        </a>
+                    {% endif %}
+
+                    {% if user.effective_role == 'admin' %}
+                        <div class="nav-section-title">Administration</div>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}" href="{% url 'accounts:user_list' %}">
+                            <i class="bi bi-person-gear"></i> User Management
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'settings_app' %}active{% endif %}" href="{% url 'settings_app:settings' %}">
+                            <i class="bi bi-gear"></i> Store Settings & Taxes
+                        </a>
+                        <a class="nav-link {% if request.resolver_match.app_name == 'audit' %}active{% endif %}" href="{% url 'audit:list' %}">
+                            <i class="bi bi-shield-check"></i> Audit Logs
+                        </a>
+                    {% endif %}
+                </nav>
+            </aside>
+        {% endif %}
+
+        <!-- Main Content Area -->
+        <main class="main-content d-flex flex-column justify-content-between">
+            <div>
+                <!-- Floating Glassmorphic Toast Container -->
+                <div class="toast-container-custom" id="toastContainer">
+                    {% if messages %}
+                        {% for m in messages %}
+                            <div class="toast-glass toast-{{ m.tags|default:'info' }}" role="alert">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if 'success' in m.tags %}
+                                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                    {% elif 'danger' in m.tags or 'error' in m.tags %}
+                                        <i class="bi bi-exclamation-octagon-fill text-danger fs-5"></i>
+                                    {% elif 'warning' in m.tags %}
+                                        <i class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
+                                    {% else %}
+                                        <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+                                    {% endif %}
+                                    <span class="small fw-semibold">{{ m }}</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-white p-0" onclick="this.parentElement.remove()" style="opacity: 0.7;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                {% block content %}{% endblock %}
+            </div>
+
+            <!-- Luxury Store Brand Footer -->
+            <footer class="app-footer text-muted pt-4 pb-2 border-top mt-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="{% static 'img/logo.jpg' %}" alt="Crest" class="rounded-circle" style="width: 22px; height: 22px; object-fit: cover; border: 1px solid #d97706;">
+                        <span class="font-slogan small text-dark fw-bold" style="letter-spacing: 0.08em;">Gandharv Hotel</span>
+                        <span class="text-muted fs-xs d-none d-sm-inline">&bull; Fine Spirits &bull; Regulated POS &bull; Est. 1923</span>
+                    </div>
+                    <div class="fs-xs text-muted d-flex align-items-center gap-3">
+                        <span><i class="bi bi-shield-check text-success me-1"></i>21+ Statutory Compliance</span>
+                        <span><i class="bi bi-circle-fill text-success me-1" style="font-size: 6px;"></i>POS Online</span>
+                        <span class="d-none d-md-inline">&copy; {% now "Y" %} Gandharv Hotel.</span>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Quick Jump Command Palette Modal (Ctrl + K) -->
+    <div class="modal fade cmd-palette-modal" id="commandPaletteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 540px;">
+            <div class="modal-content p-2">
+                <div class="p-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center gap-2">
+                    <i class="bi bi-search text-warning fs-5"></i>
+                    <input type="text" id="cmdPaletteSearch" class="cmd-palette-input" placeholder="Type a destination or shortcut..." autocomplete="off">
+                    <kbd class="bg-dark text-muted border border-secondary px-2 py-1 rounded" style="font-size: 0.7rem;">ESC</kbd>
+                </div>
+                <div class="p-2" id="cmdPaletteList" style="max-height: 380px; overflow-y: auto;">
+                    <div class="text-uppercase text-muted px-2 py-1 fw-bold" style="font-size: 0.68rem; letter-spacing: 0.1em;">Quick Actions</div>
+                    <a href="{% url 'pos:terminal' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-calculator"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">POS Billing Terminal</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Fast checkout register &amp; barcode billing</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-dark text-warning border border-secondary font-mono">F9</span>
+                    </a>
+                    <a href="{% url 'products:create' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-cup-straw"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Add New Product / Spirit</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Register bottle SKU, volume, tax, &amp; price</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Catalog</span>
+                    </a>
+                    <a href="{% url 'expenses:create' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-wallet2"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Record Store Expense</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Log store rent, electricity, or maintenance</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Expenses</span>
+                    </a>
+
+                    <div class="text-uppercase text-muted px-2 py-1 fw-bold mt-2" style="font-size: 0.68rem; letter-spacing: 0.1em;">Analytics &amp; Audits</div>
+                    <a href="{% url 'sales:daily_closing' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-calendar-check"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Daily Register Closing</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">End of day cash drawer audit &amp; reconciliation</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Daily</span>
+                    </a>
+                    <a href="{% url 'reports:profit_loss' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Profit &amp; Loss Statement</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Net turnover, COGS margin, and net earnings</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Executive</span>
+                    </a>
+                    <a href="{% url 'reports:low_stock_expiry' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-exclamation-triangle"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Low Stock &amp; Expiry Audit</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Reorder alerts and near-expiry surveillance</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Inventory</span>
+                    </a>
+                    <a href="{% url 'purchases:payment_create' %}" class="cmd-item">
+                        <div class="d-flex align-items-center">
+                            <span class="cmd-icon"><i class="bi bi-credit-card"></i></span>
+                            <div>
+                                <div class="fw-semibold text-white">Record Supplier Payment</div>
+                                <div class="text-muted small" style="font-size: 0.75rem;">Disburse payable balances to distributors</div>
+                            </div>
+                        </div>
+                        <span class="text-muted small">Purchases</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Global Application Scripts: Live Clock, Shortcuts & Toasts -->
+    <script>
+        // 1. Live Digital Clock in Top Navbar
+        function updateLiveClock() {
+            const clockEl = document.getElementById('liveClockDisplay');
+            if (!clockEl) return;
+            const now = new Date();
+            const options = {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            };
+            clockEl.textContent = now.toLocaleDateString('en-GB', options);
+        }
+        setInterval(updateLiveClock, 1000);
+        updateLiveClock();
+
+        // 2. Global Keyboard Shortcut for Command Palette (Ctrl + K)
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                const modalEl = document.getElementById('commandPaletteModal');
+                if (modalEl) {
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                    setTimeout(() => {
+                        const input = document.getElementById('cmdPaletteSearch');
+                        if (input) input.focus();
+                    }, 200);
+                }
+            }
+        });
+
+        // 3. Real-Time Filter inside Command Palette
+        const cmdSearchInput = document.getElementById('cmdPaletteSearch');
+        if (cmdSearchInput) {
+            cmdSearchInput.addEventListener('input', function() {
+                const term = this.value.toLowerCase().trim();
+                const items = document.querySelectorAll('#cmdPaletteList .cmd-item');
+                items.forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(term) ? 'flex' : 'none';
+                });
+            });
+        }
+
+        // 4. Auto-Dismiss Floating Toasts after 4.5 seconds
+        setTimeout(() => {
+            const toasts = document.querySelectorAll('.toast-glass');
+            toasts.forEach(t => {
+                t.style.opacity = '0';
+                t.style.transform = 'translateX(30px)';
+                setTimeout(() => t.remove(), 350);
+            });
+        }, 4500);
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

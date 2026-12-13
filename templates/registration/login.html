@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign In — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<div class="login-page-wrapper">
+  <!-- Atmospheric Cellar Background Media -->
+  <img src="{% static 'img/hero_cellar.jpg' %}" alt="Cellar Lounge" class="login-bg-media">
+  <div class="login-vignette"></div>
+
+  <!-- Luxury Authentication Card -->
+  <div class="login-card-luxury">
+    <!-- Header with Store Crest Logo -->
+    <div class="text-center pt-4 pb-3 px-4 border-bottom border-secondary border-opacity-25 bg-black bg-opacity-25">
+      <div class="d-inline-block position-relative mb-2">
+        <img src="{% static 'img/logo.jpg' %}" alt="Gandharv Hotel Crest" class="rounded-circle shadow-lg"
+             style="width: 84px; height: 84px; object-fit: cover; border: 3px solid #d97706; box-shadow: 0 0 25px rgba(217,119,6,0.45);">
+      </div>
+      <h3 class="fw-bold mb-1 text-white font-slogan" style="letter-spacing: 0.12em;">GANDHARV HOTEL</h3>
+      <p class="text-warning small text-uppercase fw-semibold mb-0 font-slogan" style="letter-spacing: 0.18em; font-size: 0.68rem;">
+        Fine Spirits Co. &bull; Est. 1923 &bull; Regulated POS
+      </p>
+      <div class="font-dialogue text-white-50 mt-2 px-2" style="font-size: 0.85rem; line-height: 1.4;">
+        &ldquo;Liquid sunshine, crafted by patience and preserved in charred white oak.&rdquo;
+      </div>
+    </div>
+
+    <div class="p-4 p-md-4">
+      {% if form.errors %}
+      <div class="alert alert-danger bg-danger bg-opacity-25 border-danger border-opacity-50 text-white alert-dismissible fade show d-flex align-items-center small" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5 text-warning"></i>
+        <div>Invalid credentials. Please verify username and password.</div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate id="loginForm">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label for="id_username" class="form-label small fw-semibold text-light text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">
+            Staff Username
+          </label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary border-opacity-50 text-warning"><i class="bi bi-person-badge"></i></span>
+            <input type="text" name="username" id="id_username" autofocus required
+                   class="form-control bg-dark text-white border-secondary border-opacity-50 ps-3" placeholder="e.g. admin1"
+                   value="{{ form.username.value|default:'' }}">
+          </div>
+          {% if form.username.errors %}
+          <div class="text-warning small mt-1">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="id_password" class="form-label small fw-semibold text-light text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">
+              Security PIN / Password
+            </label>
+          </div>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary border-opacity-50 text-warning"><i class="bi bi-key-fill"></i></span>
+            <input type="password" name="password" id="id_password" required
+                   class="form-control bg-dark text-white border-secondary border-opacity-50 ps-3" placeholder="••••••••">
+            <button class="btn btn-outline-secondary border-secondary border-opacity-50 text-white" type="button" id="togglePassword">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          {% if form.password.errors %}
+          <div class="text-warning small mt-1">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-grid mb-3">
+          <button type="submit" class="btn btn-brand py-2 fs-6 fw-bold shadow-lg">
+            <i class="bi bi-door-open-fill me-1"></i> Sign In to Terminal
+          </button>
+        </div>
+      </form>
+
+      <div class="position-relative my-4">
+        <hr class="border-secondary border-opacity-50">
+        <span class="position-absolute top-50 start-50 translate-middle bg-dark px-2 text-muted small" style="font-size: 0.75rem;">
+          Quick Role Selector
+        </span>
+      </div>
+
+      <!-- Quick Demo Role Chips -->
+      <div class="d-flex flex-wrap gap-2 justify-content-center">
+        <button type="button" class="btn btn-sm btn-outline-warning demo-fill px-2 py-1" data-user="admin1" title="Administrator">
+          <i class="bi bi-shield-lock me-1"></i>Admin
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-info demo-fill px-2 py-1" data-user="manager1" title="Store Manager">
+          <i class="bi bi-briefcase me-1"></i>Manager
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-success demo-fill px-2 py-1" data-user="cashier1" title="Cashier POS">
+          <i class="bi bi-cart me-1"></i>Cashier
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-light demo-fill px-2 py-1" data-user="stock1" title="Inventory Auditor">
+          <i class="bi bi-boxes me-1"></i>Stock
+        </button>
+      </div>
+      <div class="text-center mt-2">
+        <small class="text-muted" style="font-size: 0.75rem;">Demo password: <code class="text-warning">password123</code></small>
+      </div>
+    </div>
+
+    <div class="text-center py-2 bg-black bg-opacity-40 border-top border-secondary border-opacity-25">
+      <small class="text-muted" style="font-size: 0.75rem;">
+        <i class="bi bi-shield-check text-warning me-1"></i>Regulated Retail Alcohol POS &middot; 21+ Age Compliance
+      </small>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const toggleBtn = document.getElementById('togglePassword');
+  const passInput = document.getElementById('id_password');
+  if (toggleBtn && passInput) {
+    toggleBtn.addEventListener('click', function() {
+      const type = passInput.getAttribute('type') === 'password' ? 'text' : 'password';
+      passInput.setAttribute('type', type);
+      this.querySelector('i').classList.toggle('bi-eye');
+      this.querySelector('i').classList.toggle('bi-eye-slash');
+    });
+  }
+
+  document.querySelectorAll('.demo-fill').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const user = this.getAttribute('data-user');
+      document.getElementById('id_username').value = user;
+      document.getElementById('id_password').value = 'password123';
+      document.getElementById('id_username').focus();
+    });
+  });
+});
+</script>
+{% endblock %}

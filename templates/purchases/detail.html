@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}PO {{ order.po_number }} — Purchase Order Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-file-earmark-text-fill text-warning me-2"></i>{{ order.po_number }}
+            </h3>
+            {% if order.status == 'received' %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Fully Received</span>
+            {% elif order.status == 'partial' %}
+                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">Partially Received</span>
+            {% elif order.status == 'ordered' %}
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Ordered &amp; Dispatched</span>
+            {% elif order.status == 'cancelled' %}
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">Cancelled</span>
+            {% else %}
+                <span class="badge bg-secondary">{{ order.get_status_display }}</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Distributor: <a href="{% url 'suppliers:detail' order.supplier.pk %}" class="fw-semibold text-decoration-none text-dark">{{ order.supplier.name }}</a> &bull; "Verified consignment manifest and receipt history."</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_receive %}
+            <a href="{% url 'purchases:receive' order.pk %}" class="btn btn-success btn-sm text-white shadow-sm">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Receive Goods (GRN)
+            </a>
+        {% endif %}
+        {% if can_manage and order.status == 'ordered' %}
+            <form method="post" action="{% url 'purchases:cancel' order.pk %}" class="d-inline" onsubmit="return confirm('Cancel this purchase order?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Cancel PO</button>
+            </form>
+        {% endif %}
+        <a href="{% url 'purchases:list' %}" class="btn btn-light border btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Orders
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Consignment Meta</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Order Information</h6>
+            </div>
+            <div class="small mb-1"><strong>Order Date:</strong> {{ order.order_date|date:"d M Y" }}</div>
+            <div class="small mb-1"><strong>Expected Arrival:</strong> {{ order.expected_delivery_date|date:"d M Y"|default:"Not specified" }}</div>
+            <div class="small mb-1"><strong>Procurement Agent:</strong> {{ order.created_by.username|default:"System" }}</div>
+            {% if order.notes %}
+                <div class="small mt-2 p-2 bg-light rounded-3 border"><strong>Notes:</strong> {{ order.notes }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Distributor Profile</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Supplier Details</h6>
+            </div>
+            <div class="small mb-1"><strong>Name:</strong> {{ order.supplier.name }}</div>
+            <div class="small mb-1"><strong>Phone:</strong> <span class="font-mono">{{ order.supplier.phone }}</span></div>
+            <div class="small mb-1"><strong>Commercial Terms:</strong> {{ order.supplier.payment_terms }}</div>
+            <div class="small mb-1"><strong>Outstanding Ledger Balance:</strong> <span class="price-display text-danger fw-bold">₹{{ order.supplier.balance }}</span></div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Financial Settlement</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Cost &amp; Taxation</h6>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Subtotal (Excl. Tax):</span>
+                <span class="price-display">₹{{ order.subtotal }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Statutory Excise / Tax:</span>
+                <span class="price-display text-muted">₹{{ order.tax_amount }}</span>
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-dark pt-2 border-top mt-1">
+                <span class="font-heading">Grand Total:</span>
+                <span class="price-display text-primary">₹{{ order.total_amount }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Items Table -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4 mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h5 class="font-heading fw-bold mb-0">
+            <i class="bi bi-box-seam text-warning me-2"></i>Ordered Spirits Manifest
+        </h5>
+        <span class="badge bg-light text-dark border">{{ items|length }} Items</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Volume</th>
+                    <th class="text-center">Ordered</th>
+                    <th class="text-center">Received</th>
+                    <th class="text-center">Remaining</th>
+                    <th class="text-end">Unit Cost</th>
+                    <th class="text-end">Tax Rate</th>
+                    <th class="text-end">Total Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="fw-semibold">{{ item.product.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ item.product.volume_ml }}ml</span></td>
+                        <td class="text-center fw-bold">{{ item.quantity_ordered }}</td>
+                        <td class="text-center text-success fw-bold">{{ item.quantity_received }}</td>
+                        <td class="text-center fw-bold {% if item.remaining_quantity > 0 %}text-warning{% else %}text-muted{% endif %}">
+                            {{ item.remaining_quantity }}
+                        </td>
+                        <td class="text-end price-display">₹{{ item.unit_cost }}</td>
+                        <td class="text-end text-muted small font-mono">{{ item.tax_rate }}%</td>
+                        <td class="text-end fw-bold price-display text-dark">₹{{ item.total_cost }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Goods Receipt History -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h5 class="font-heading fw-bold mb-0">
+            <i class="bi bi-box-arrow-in-down text-warning me-2"></i>Goods Receipts (GRN) &amp; Batch Traceability
+        </h5>
+        <span class="badge bg-light text-dark border">{{ receipts|length }} Receipts</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>GRN #</th>
+                    <th>Received Date</th>
+                    <th>Supplier Challan / Inv #</th>
+                    <th>Received By</th>
+                    <th>Consignment Batches</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for grn in receipts %}
+                    <tr>
+                        <td class="fw-bold font-mono">{{ grn.grn_number }}</td>
+                        <td class="small text-muted">{{ grn.received_date|date:"d M Y, h:i A" }}</td>
+                        <td class="small font-mono">{{ grn.supplier_invoice_number|default:"N/A" }}</td>
+                        <td class="small">{{ grn.received_by.username|default:"System" }}</td>
+                        <td class="small">
+                            {% for ri in grn.items.all %}
+                                <span class="badge bg-light text-dark border me-1 mb-1">
+                                    {{ ri.product.name }} &times; {{ ri.quantity }} (Batch: <span class="font-mono">{{ ri.batch_number }}</span>)
+                                </span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-5 font-dialogue">No goods received against this purchase order yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

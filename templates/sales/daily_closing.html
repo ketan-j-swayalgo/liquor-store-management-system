@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Daily Closing Report — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-calendar-check text-warning me-2"></i>Daily Register Closing Audit</h3>
+        <p class="text-muted small mb-0">Audited reconciliation of counter registers, tenders, excise tax collection, and customer returns.</p>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label class="small fw-semibold text-muted text-nowrap">Audit Date:</label>
+        <input type="date" name="date" value="{{ target_date|date:'Y-m-d' }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        <button type="button" class="btn btn-outline-dark btn-sm text-nowrap" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Print Audit
+        </button>
+    </form>
+</div>
+
+<!-- Key Financial Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-md-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Gross Sales</div>
+            <div class="fs-4 fw-bold text-dark mt-1 price-display">₹{{ total_sales|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">{{ count }} completed invoices</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Total Returns</div>
+            <div class="fs-4 fw-bold text-danger mt-1 price-display">₹{{ total_returns|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Refunds processed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Net Sales Today</div>
+            <div class="fs-4 fw-bold text-success mt-1 price-display">₹{{ net_sales|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Gross minus refunds</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Total Tax Collected</div>
+            <div class="fs-4 fw-bold text-primary mt-1 price-display">₹{{ total_tax|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Discounts: ₹{{ total_discount|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- By Payment Method -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100">
+            <h5 class="fw-bold mb-3">Reconciliation by Payment Method</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Method</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in by_method %}
+                            <tr>
+                                <td class="fw-semibold text-uppercase">{{ m.payment_method }}</td>
+                                <td class="text-center">{{ m.count }}</td>
+                                <td class="text-end fw-bold">₹{{ m.total|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-muted text-center py-3">No sales on this date.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- By Cashier -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100">
+            <h5 class="fw-bold mb-3">Breakdown by Cashier</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Cashier Username</th>
+                            <th class="text-center">Bills</th>
+                            <th class="text-end">Total Collected</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in by_cashier %}
+                            <tr>
+                                <td class="fw-semibold">{{ c.cashier__username }}</td>
+                                <td class="text-center">{{ c.count }}</td>
+                                <td class="text-end fw-bold">₹{{ c.total|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-muted text-center py-3">No cashier activity on this date.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1 display-font"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Business Intelligence & Executive Reports</h3>
+    <p class="text-muted small mb-0">Financial statements, margin audits, batch turnover, excise tax summaries, and PDF / Excel exports.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Sales Reports -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Sales & Invoices</h5>
+                    <span class="text-muted small">Date-range breakdown & methods</span>
+                </div>
+            </div>
+            <p class="text-muted small">Detailed invoice-level sales, gross revenue, discounts, taxes, and net collections.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:sales' %}" class="btn btn-outline-primary btn-sm w-100">
+                    Open Sales Report &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Wise Sales -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Product Sales Ranking</h5>
+                    <span class="text-muted small">Top volume & revenue items</span>
+                </div>
+            </div>
+            <p class="text-muted small">Quantity sold, total revenue, and tax collected for every liquor product.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:products' %}" class="btn btn-outline-success btn-sm w-100">
+                    Open Product Sales &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit & Loss -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-currency-rupee"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Profit & Loss (P&L)</h5>
+                    <span class="text-muted small">Revenue, COGS, Net Margin</span>
+                </div>
+            </div>
+            <p class="text-muted small">Calculates actual cost of goods sold (COGS), operating expenses, gross margin, and net profit.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:profit_loss' %}" class="btn btn-outline-warning btn-sm w-100">
+                    View Profit Statement &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Valuation -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-boxes"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Inventory Valuation</h5>
+                    <span class="text-muted small">Cost vs Retail Worth</span>
+                </div>
+            </div>
+            <p class="text-muted small">Comprehensive batch-wise stock valuation at purchase cost and retail selling value.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:inventory_valuation' %}" class="btn btn-outline-info btn-sm w-100">
+                    View Stock Valuation &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock & Expiry -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-shield-exclamation"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Low Stock & Expiry</h5>
+                    <span class="text-muted small">Alerts & Expiration Auditing</span>
+                </div>
+            </div>
+            <p class="text-muted small">Inventory items below reorder threshold and batches nearing or past statutory expiry date.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:low_stock_expiry' %}" class="btn btn-outline-danger btn-sm w-100">
+                    View Alerts Report &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tax Summary -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm p-4 bg-white h-100 card-metric">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="metric-icon-box bg-secondary bg-opacity-10 text-secondary">
+                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Tax & Compliance Summary</h5>
+                    <span class="text-muted small">Rate-wise collections</span>
+                </div>
+            </div>
+            <p class="text-muted small">Total taxable turnover and tax collected grouped by configured tax slabs for statutory returns.</p>
+            <div class="mt-auto">
+                <a href="{% url 'reports:tax_summary' %}" class="btn btn-outline-secondary btn-sm w-100">
+                    View Tax Slabs &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

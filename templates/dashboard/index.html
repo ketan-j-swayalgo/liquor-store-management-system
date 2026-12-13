@@ -1,0 +1,542 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Executive Dashboard — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<!-- Ambient Celestial Starlight Background Canvas -->
+<canvas id="ambientStarsCanvas" class="ambient-stars-canvas"></canvas>
+
+<!-- Luxury Hero Welcome Banner -->
+<div class="dashboard-hero-banner position-relative">
+    <img src="{% static 'img/hero_cellar.jpg' %}" alt="Cellar Interior" class="hero-bg-img">
+    <div class="hero-content">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-dark bg-opacity-75 border border-warning border-opacity-25 mb-3">
+            <span class="badge bg-warning text-dark fw-bold font-slogan" style="letter-spacing: 0.1em;">RESERVE CELLAR &bull; EST. 1923</span>
+            <small class="text-white-50"><i class="bi bi-clock me-1"></i>{{ "now"|date:"l, d F Y &bull; h:i A" }}</small>
+        </div>
+        <h2 class="display-font fw-bold text-white mb-1" style="font-size: 2.1rem; letter-spacing: -0.02em;">
+            Welcome, {{ user.get_full_name|default:user.username }}
+        </h2>
+        <div class="font-dialogue text-warning text-opacity-75 mb-3" style="font-size: 0.98rem;">
+            &ldquo;Every bottle carries a story of charred oak, Scottish mist, and quiet years in the cellar.&rdquo;
+        </div>
+        <p class="text-white-50 mb-4" style="max-width: 520px; font-size: 0.92rem;">
+            Welcome to {{ settings.store_name|default:"Gandharv Hotel" }} operations command center. Monitor live POS registers, batch turnover, excise margins, and inventory replenishment.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'pos:terminal' %}" class="btn btn-pos px-3 py-2 shadow">
+                <i class="bi bi-cart-plus me-1"></i> Launch POS Register
+            </a>
+            <a href="{% url 'inventory:levels' %}" class="btn btn-outline-light px-3 py-2 bg-dark bg-opacity-50">
+                <i class="bi bi-boxes me-1"></i> Inventory Batches
+            </a>
+            <a href="{% url 'sales:daily_closing' %}" class="btn btn-brand px-3 py-2 shadow">
+                <i class="bi bi-cash-stack me-1"></i> Daily Closing
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Category Visual Showcase Row -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-dark mb-0 display-font">
+            <i class="bi bi-grid-fill text-warning me-2"></i>Spirits & Cellar Categories
+        </h5>
+        <a href="{% url 'products:list' %}" class="text-decoration-none small fw-semibold text-primary">
+            Explore All Catalog <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <a href="{% url 'products:list' %}?q=whiskey" class="text-decoration-none">
+                <div class="category-card">
+                    <img src="{% static 'img/cat_whiskey.jpg' %}" alt="Whiskey & Bourbon">
+                    <div class="category-overlay">
+                        <div class="category-title">Whiskey & Scotch</div>
+                        <small class="text-white-50"><i class="bi bi-arrow-up-right me-1"></i>Single Malt & Bourbon</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a href="{% url 'products:list' %}?q=wine" class="text-decoration-none">
+                <div class="category-card">
+                    <img src="{% static 'img/cat_wine.jpg' %}" alt="Fine Wine & Cellar">
+                    <div class="category-overlay">
+                        <div class="category-title">Fine Wine & Champagne</div>
+                        <small class="text-white-50"><i class="bi bi-arrow-up-right me-1"></i>Grand Cru & Sparkling</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a href="{% url 'products:list' %}?q=beer" class="text-decoration-none">
+                <div class="category-card">
+                    <img src="{% static 'img/cat_beer.jpg' %}" alt="Craft Beers & Ales">
+                    <div class="category-overlay">
+                        <div class="category-title">Craft Beers & Ales</div>
+                        <small class="text-white-50"><i class="bi bi-arrow-up-right me-1"></i>Artisanal IPAs & Stouts</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a href="{% url 'products:list' %}?q=vodka" class="text-decoration-none">
+                <div class="category-card">
+                    <img src="{% static 'img/cat_vodka.jpg' %}" alt="Vodka & Botanical Spirits">
+                    <div class="category-overlay">
+                        <div class="category-title">Vodka & Clear Spirits</div>
+                        <small class="text-white-50"><i class="bi bi-arrow-up-right me-1"></i>Distilled & Botanicals</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Primary KPI Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-metric p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Today's Gross Sales</div>
+                    <div class="fs-3 fw-bold text-dark mt-1 price-display">₹{{ today_sales_total|floatformat:2 }}</div>
+                    <div class="text-success small fw-medium mt-1">
+                        <i class="bi bi-receipt"></i> {{ today_transactions }} transactions
+                    </div>
+                </div>
+                <div class="metric-icon-box bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-currency-rupee"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-metric p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Monthly Gross Revenue</div>
+                    <div class="fs-3 fw-bold text-primary mt-1 price-display">₹{{ month_sales_total|floatformat:2 }}</div>
+                    <div class="text-muted small fw-medium mt-1">
+                        <i class="bi bi-calendar3"></i> {{ month_transactions }} orders this month
+                    </div>
+                </div>
+                <div class="metric-icon-box bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-metric p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Total Inventory Value</div>
+                    <div class="fs-3 fw-bold text-dark mt-1 price-display">₹{{ inventory_value|floatformat:2 }}</div>
+                    <div class="text-muted small fw-medium mt-1">
+                        <i class="bi bi-box-seam"></i> {{ in_stock_products_count }} of {{ total_products_count }} in stock
+                    </div>
+                </div>
+                <div class="metric-icon-box bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-boxes"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-metric p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Stock & Expiry Alerts</div>
+                    <div class="fs-3 fw-bold text-danger mt-1">{{ low_stock_count }} Low</div>
+                    <div class="text-danger small fw-medium mt-1">
+                        <i class="bi bi-exclamation-triangle"></i> {{ expired_count }} expired, {{ near_expiry_count }} near expiry
+                    </div>
+                </div>
+                <div class="metric-icon-box bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-shield-exclamation"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card p-3 shadow-sm border-0 bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small fw-semibold">Today's Purchases Received:</span>
+                <span class="fw-bold text-dark">₹{{ today_purchases_total|floatformat:2 }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="card p-3 shadow-sm border-0 bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small fw-semibold">Supplier Payables Due:</span>
+                <span class="fw-bold text-danger">₹{{ supplier_outstanding|floatformat:2 }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="card p-3 shadow-sm border-0 bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small fw-semibold">Daily Register Audit:</span>
+                <a href="{% url 'sales:daily_closing' %}" class="btn btn-sm btn-outline-primary py-0">View Report</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Analytics Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 display-font"><i class="bi bi-graph-up me-2 text-primary"></i>14-Day Sales Velocity</h5>
+                <span class="badge bg-light text-dark border">Daily Revenue Trend</span>
+            </div>
+            <div style="height: 280px;">
+                <canvas id="salesTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 display-font"><i class="bi bi-pie-chart me-2 text-warning"></i>Category Mix</h5>
+                <span class="badge bg-light text-dark border">Revenue Share</span>
+            </div>
+            <div style="height: 280px; position: relative;">
+                <canvas id="categoryDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions & Top Movers -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm bg-white p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 display-font"><i class="bi bi-clock-history me-2 text-secondary"></i>Recent Point of Sale Receipts</h5>
+                <a href="{% url 'sales:list' %}" class="btn btn-sm btn-outline-secondary">View All Invoices</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-uppercase fs-xs">
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Time</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Payment</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_sales %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'sales:detail' s.pk %}" class="fw-bold text-decoration-none text-dark">
+                                        {{ s.invoice_number }}
+                                    </a>
+                                </td>
+                                <td class="text-muted small">{{ s.created_at|date:"H:i" }}</td>
+                                <td class="small">{{ s.customer_name|default:"Walk-in Customer" }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ s.items.count }} items</span></td>
+                                <td class="fw-bold text-success">₹{{ s.grand_total }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.65rem;">
+                                        {{ s.payment_method }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'sales:detail' s.pk %}" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Invoice">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted py-4">No recent sales records today.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm bg-white p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 display-font"><i class="bi bi-award-fill text-warning me-2"></i>Top Moving Spirits</h5>
+                <span class="badge bg-light text-dark border">Month to Date</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for p in top_products %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <div class="fw-semibold small text-dark">{{ p.product__name }}</div>
+                            <span class="text-muted" style="font-size: 0.75rem;">{{ p.product__volume_ml }}ml bottle</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ p.total_qty }} sold</span>
+                            <div class="text-muted mt-1 fw-bold" style="font-size: 0.75rem;">₹{{ p.total_rev|floatformat:0 }}</div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted small text-center py-4">No product sales yet this month.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const salesLabels = JSON.parse('{{ chart_labels_json|safe }}');
+    const salesData = JSON.parse('{{ chart_data_json|safe }}');
+    const catLabels = JSON.parse('{{ cat_labels_json|safe }}');
+    const catValues = JSON.parse('{{ cat_values_json|safe }}');
+
+    // Sales Trend Chart with Luxury Amber Gradient
+    const canvasTrend = document.getElementById('salesTrendChart');
+    const ctxTrend = canvasTrend.getContext('2d');
+    
+    // Create rich amber gradient fill
+    const amberGradient = ctxTrend.createLinearGradient(0, 0, 0, 280);
+    amberGradient.addColorStop(0, 'rgba(217, 119, 6, 0.40)');
+    amberGradient.addColorStop(0.65, 'rgba(217, 119, 6, 0.08)');
+    amberGradient.addColorStop(1, 'rgba(217, 119, 6, 0.00)');
+
+    new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+            labels: salesLabels,
+            datasets: [{
+                label: 'Gross Sales',
+                data: salesData,
+                borderColor: '#d97706',
+                borderWidth: 2.5,
+                backgroundColor: amberGradient,
+                tension: 0.38,
+                fill: true,
+                pointBackgroundColor: '#b45309',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 7,
+                pointHoverBackgroundColor: '#d97706',
+                pointHoverBorderColor: '#ffffff',
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    titleFont: { family: 'Plus Jakarta Sans', size: 13, weight: 'bold' },
+                    bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+                    padding: 12,
+                    cornerRadius: 8,
+                    borderColor: 'rgba(217, 119, 6, 0.3)',
+                    borderWidth: 1,
+                    displayColors: false,
+                    callbacks: {
+                        label: function(context) {
+                            const val = Number(context.parsed.y || 0);
+                            return ' Sales: ₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(241, 245, 249, 0.8)' },
+                    ticks: {
+                        font: { family: 'Plus Jakarta Sans', size: 11 },
+                        callback: val => '₹' + Number(val).toLocaleString('en-IN')
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } }
+                }
+            }
+        }
+    });
+
+    // Category Distribution Doughnut Chart with Revenue Percentages
+    const ctxCat = document.getElementById('categoryDistChart').getContext('2d');
+    new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+            labels: catLabels.length ? catLabels : ['No Category Data'],
+            datasets: [{
+                data: catValues.length ? catValues : [1],
+                backgroundColor: ['#d97706', '#2563eb', '#059669', '#f59e0b', '#7c3aed', '#ec4899', '#0891b2'],
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12,
+                        padding: 12,
+                        font: { size: 11, family: 'Plus Jakarta Sans', weight: '500' }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    padding: 10,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const val = context.parsed;
+                            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                            return ` ${context.label}: ₹${Number(val).toLocaleString('en-IN', {minimumFractionDigits: 2})} (${pct}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '72%',
+        }
+    });
+
+    // =========================================================================
+    // Ambient Starlight Background Engine ("Little stars with light color slowly coming")
+    // =========================================================================
+    (function initAmbientStarlight() {
+        const canvas = document.getElementById('ambientStarsCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let width = 0;
+        let height = 0;
+        let stars = [];
+        let animationFrameId = null;
+
+        // Soft, elegant light color palette
+        const STAR_PALETTE = [
+            'rgba(255, 255, 255, ',    // Pure soft celestial white
+            'rgba(254, 243, 199, ',    // Light champagne (amber-50)
+            'rgba(253, 230, 138, ',    // Shimmering pale gold (amber-200)
+            'rgba(254, 240, 138, ',    // Soft starlight yellow
+            'rgba(245, 158, 11, '      // Deep vintage amber accent
+        ];
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+            createStars();
+        }
+
+        function createStars() {
+            // Responsive density: ~35 stars on mobile, ~75 on desktop
+            const count = Math.min(100, Math.max(30, Math.floor((width * height) / (width < 768 ? 16000 : 11000))));
+            stars = [];
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 1.4 + 0.6, // Small delicate stars (0.6px to 2.0px)
+                    baseAlpha: Math.random() * 0.40 + 0.20, // Light gentle opacity
+                    twinkleSpeed: Math.random() * 0.012 + 0.005, // "Comes slowly" breathing cycle
+                    phase: Math.random() * Math.PI * 2,
+                    vx: (Math.random() - 0.5) * 0.12, // Slow horizontal drift
+                    vy: -(Math.random() * 0.22 + 0.08), // Slow upward floating embers
+                    color: STAR_PALETTE[Math.floor(Math.random() * STAR_PALETTE.length)],
+                    sparkleCross: Math.random() > 0.82 // ~18% have a delicate 4-point micro sparkle
+                });
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+
+                // Slow sine-wave alpha cycle (slowly emerges and softens)
+                s.phase += s.twinkleSpeed;
+                const alpha = Math.max(0.04, s.baseAlpha * (0.55 + 0.45 * Math.sin(s.phase)));
+
+                // Smooth slow drift
+                s.x += s.vx;
+                s.y += s.vy;
+
+                // Seamless screen wrapping
+                if (s.y < -10) {
+                    s.y = height + 10;
+                    s.x = Math.random() * width;
+                }
+                if (s.x < -10) s.x = width + 10;
+                if (s.x > width + 10) s.x = -10;
+
+                // Draw central soft glowing star dot
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = s.color + alpha + ')';
+                ctx.shadowBlur = s.radius > 1.2 ? 6 : 2;
+                ctx.shadowColor = s.color + (alpha * 0.75) + ')';
+                ctx.fill();
+
+                // Draw delicate 4-point micro cross sparkle for select stars
+                if (s.sparkleCross && alpha > 0.28) {
+                    const flare = s.radius * 2.6;
+                    ctx.beginPath();
+                    ctx.moveTo(s.x - flare, s.y);
+                    ctx.lineTo(s.x + flare, s.y);
+                    ctx.moveTo(s.x, s.y - flare);
+                    ctx.lineTo(s.x, s.y + flare);
+                    ctx.strokeStyle = s.color + (alpha * 0.5) + ')';
+                    ctx.lineWidth = 0.6;
+                    ctx.stroke();
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(render);
+        }
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resize, 150);
+        });
+
+        // Initialize and start render loop
+        resize();
+        render();
+
+        // Slow, elegant fade-in ("slowly comes")
+        setTimeout(() => {
+            canvas.classList.add('stars-visible');
+        }, 120);
+    })();
+</script>
+{% endblock %}

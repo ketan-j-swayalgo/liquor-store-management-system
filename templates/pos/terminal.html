@@ -1,0 +1,771 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}POS Billing Terminal — Gandharv Hotel{% endblock %}
+
+{% block content %}
+<div class="pos-container">
+    <!-- Left: Catalog & Scanner -->
+    <div class="pos-catalog">
+        <div class="d-flex gap-2 mb-3">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-upc-scan text-primary fs-5"></i></span>
+                <input type="text" id="barcodeSearchInput" class="form-control border-start-0 ps-0"
+                       placeholder="Scan barcode or type name / SKU..." autofocus autocomplete="off">
+            </div>
+            <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" title="Clear search (Esc)">Clear</button>
+            <button class="btn btn-outline-secondary px-3" type="button" id="toggleSoundBtn" title="Toggle Audio Chimes (Mute/Unmute)">
+                <i class="bi bi-volume-up-fill text-primary" id="soundIcon"></i>
+            </button>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="d-flex gap-1 overflow-x-auto pb-2 mb-3" style="white-space: nowrap;">
+            <button class="btn btn-sm btn-dark category-filter active" data-cat="">All Categories</button>
+            {% for cat in categories %}
+                <button class="btn btn-sm btn-outline-secondary category-filter" data-cat="{{ cat.id }}">{{ cat.name }}</button>
+            {% endfor %}
+        </div>
+
+        <!-- Product Grid -->
+        <div class="row g-2 overflow-y-auto flex-grow-1" id="productGrid">
+            <!-- Dynamic product tiles inserted via JS -->
+        </div>
+    </div>
+
+    <!-- Right: Cart & Checkout -->
+    <div class="pos-cart">
+        <div class="d-flex justify-content-between align-items-center pb-2 border-bottom mb-2">
+            <h5 class="fw-bold mb-0"><i class="bi bi-cart3 me-1"></i> Current Cart</h5>
+            <button class="btn btn-sm btn-outline-danger py-0 px-2" id="clearCartBtn" title="Empty Cart">
+                <i class="bi bi-trash"></i> Empty
+            </button>
+        </div>
+
+        <!-- Customer Selection with Live API Search -->
+        <div class="mb-2 position-relative">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" id="customerInput" class="form-control" placeholder="Walk-in Customer (or search name/phone - F4)" autocomplete="off">
+                <input type="hidden" id="selectedCustomerId" value="">
+                <button class="btn btn-outline-secondary" type="button" id="btnClearCustomer" style="display:none;" title="Clear selected customer">&times;</button>
+            </div>
+            <div id="customerSuggestions" class="list-group position-absolute w-100 shadow-lg border" style="z-index: 1050; display: none; max-height: 180px; overflow-y: auto;"></div>
+        </div>
+
+        <!-- Cart Items List -->
+        <div class="cart-items-container mb-3" id="cartItemsList">
+            <div class="text-center text-muted py-5" id="emptyCartNotice">
+                <i class="bi bi-basket3 fs-1 text-secondary opacity-50"></i>
+                <p class="mt-2 small">Cart is empty. Scan barcode or click product to add.</p>
+            </div>
+        </div>
+
+        <!-- Cart Financial Totals -->
+        <div class="border-top pt-2">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+                <span>Subtotal:</span>
+                <span id="lblSubtotal">₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-1">
+                <span>Tax:</span>
+                <span id="lblTax">₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small text-muted">Discount (₹):</span>
+                <input type="number" id="txtDiscount" class="form-control form-control-sm text-end" style="width: 90px;" value="0" min="0" step="1">
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-dark pt-2 border-top mb-3">
+                <span>Payable:</span>
+                <span class="text-success" id="lblGrandTotal">₹0.00</span>
+            </div>
+
+            <!-- Mandatory Legal Age Verification -->
+            <div class="form-check bg-danger bg-opacity-10 border border-danger border-opacity-25 rounded p-2 ps-4 mb-2">
+                <input class="form-check-input" type="checkbox" id="chkAgeVerification" checked>
+                <label class="form-check-label small fw-bold text-danger font-slogan" style="font-size: 0.68rem; letter-spacing: 0.08em;" for="chkAgeVerification">
+                    <i class="bi bi-shield-check me-1"></i>STATUTORY VERIFICATION &bull; AGE &ge; {{ settings.minimum_purchase_age }} YRS
+                </label>
+            </div>
+
+            <!-- Payment Method & Cash Tendered -->
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <select id="selPaymentMethod" class="form-select form-select-sm fw-semibold">
+                        <option value="cash">Cash Tender</option>
+                        <option value="card">Card / POS</option>
+                        <option value="upi">UPI / QR Code</option>
+                    </select>
+                </div>
+                <div class="col-6" id="cashTenderedCol">
+                    <input type="number" id="txtTendered" class="form-control form-control-sm text-end font-mono" placeholder="Tendered (₹)" step="1">
+                </div>
+            </div>
+
+            <!-- Quick Cash Preset Chips -->
+            <div id="quickCashRow" class="d-flex flex-wrap gap-1 mb-2">
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="exact" title="Exact Amount">Exact</button>
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="100">₹100</button>
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="200">₹200</button>
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="500">₹500</button>
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="1000">₹1k</button>
+                <button type="button" class="btn btn-quick-cash flex-grow-1" data-val="2000">₹2k</button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3 text-primary fw-semibold small" id="changeDueRow">
+                <span>Change Due to Patron:</span>
+                <span id="lblChangeDue" class="font-mono fw-bold fs-6">₹0.00</span>
+            </div>
+
+            <!-- Checkout Action Button -->
+            <button class="btn btn-pos w-100 py-2 fs-6 fw-bold shadow-sm" id="btnCheckout" disabled>
+                <i class="bi bi-check-circle-fill me-1"></i> Complete Checkout (F9)
+            </button>
+
+            <!-- Keyboard Shortcuts Legend & Guide Trigger -->
+            <div class="d-flex justify-content-between align-items-center text-muted small mt-2 pt-2 border-top font-mono" style="font-size: 0.7rem;">
+                <span><kbd class="bg-dark text-warning border border-secondary px-1 py-0 rounded">F2</kbd> Scan</span>
+                <span><kbd class="bg-dark text-warning border border-secondary px-1 py-0 rounded">F4</kbd> Patron</span>
+                <span><kbd class="bg-dark text-warning border border-secondary px-1 py-0 rounded">F9</kbd> Pay</span>
+                <span><kbd class="bg-dark text-warning border border-secondary px-1 py-0 rounded">Esc</kbd> Clear</span>
+                <a href="#posShortcutsModal" data-bs-toggle="modal" class="text-decoration-none text-primary fw-bold" title="View all keyboard shortcuts">
+                    <i class="bi bi-keyboard"></i> Help
+                </a>
+            </div>
+
+            <div class="font-dialogue text-center text-muted small mt-2" style="font-size: 0.76rem;">
+                &ldquo;Regulated alcohol dispensing &bull; Drink responsibly &bull; Never drink &amp; drive&rdquo;
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Post-Sale Success Modal -->
+<div class="modal fade" id="saleSuccessModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center p-4 border-0 shadow-lg rounded-4">
+            <div class="text-center mb-2">
+                <img src="{% static 'img/logo.jpg' %}" alt="Store Logo" class="rounded-circle shadow" style="width: 60px; height: 60px; object-fit: cover; border: 2px solid #d97706;">
+            </div>
+            <div class="mb-1 text-success fs-2">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <h4 class="fw-bold mb-1 display-font">Payment Verified & Completed</h4>
+            <div class="cellar-motto mb-1">Gandharv Hotel &bull; Fine Spirits</div>
+            <p class="text-muted small mb-2 d-flex justify-content-center align-items-center gap-2">
+                <span>Invoice # <strong id="modalInvoiceNum" class="text-dark font-mono"></strong></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnCopyInvoice" title="Copy Invoice Number">
+                    <i class="bi bi-clipboard" id="copyIcon"></i> <span id="copyText" style="font-size: 0.7rem;">Copy</span>
+                </button>
+            </p>
+
+            <div class="bg-light p-3 rounded-3 mb-2 text-start border">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted small">Total Grand Payable:</span>
+                    <strong class="fs-6 text-dark font-mono" id="modalGrandTotal"></strong>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted small">Amount Tendered:</span>
+                    <span id="modalTendered" class="fw-semibold font-mono"></span>
+                </div>
+                <div class="d-flex justify-content-between text-success fw-bold pt-2 border-top">
+                    <span>Change Due to Customer:</span>
+                    <span class="fs-6 font-mono" id="modalChange"></span>
+                </div>
+            </div>
+
+            <div class="font-dialogue text-muted small mb-3" style="font-size: 0.84rem;">
+                &ldquo;Thank you for visiting Gandharv Hotel. Please savour responsibly.&rdquo;
+            </div>
+
+            <div class="d-flex gap-2">
+                <a id="btnModalThermal" href="#" target="_blank" class="btn btn-outline-dark flex-grow-1">
+                    <i class="bi bi-printer me-1"></i> Thermal Print
+                </a>
+                <a id="btnModalPDF" href="#" target="_blank" class="btn btn-outline-primary flex-grow-1">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> PDF Invoice
+                </a>
+                <button type="button" class="btn btn-brand px-4" data-bs-dismiss="modal" id="btnNewSale">
+                    New Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- POS Keyboard Shortcuts Cheat Sheet Modal -->
+<div class="modal fade" id="posShortcutsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold display-font">
+                    <i class="bi bi-keyboard text-primary me-2"></i>POS Keyboard Shortcuts
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <p class="text-muted small mb-3">Power shortcuts designed for rapid high-volume checkout counters:</p>
+                <div class="list-group list-group-flush border rounded-3 mb-3">
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">F2</kbd> Focus Barcode Search</span>
+                        <span class="text-muted small">Jump straight to scanner/search</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">F4</kbd> Focus Patron / Customer</span>
+                        <span class="text-muted small">Enter phone or name</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">F9</kbd> Complete Checkout</span>
+                        <span class="text-muted small">Triggers payment post</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">Esc</kbd> Clear / Dismiss</span>
+                        <span class="text-muted small">Clear search or close modals</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">Ctrl + K</kbd> Command Palette</span>
+                        <span class="text-muted small">Global fast navigation</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span><kbd class="bg-dark text-warning border px-2 py-1 rounded me-2">?</kbd> / <kbd class="bg-dark text-warning border px-2 py-1 rounded">F1</kbd> Help</span>
+                        <span class="text-muted small">Open this guide anytime</span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">Got it</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const INITIAL_PRODUCTS = JSON.parse('{{ products_json|safe }}');
+    const CSRF_TOKEN = '{{ csrf_token }}';
+
+    let cart = [];
+    let activeProducts = [...INITIAL_PRODUCTS];
+
+    // Audio persistence
+    let soundEnabled = localStorage.getItem('pos_sound_enabled') !== 'false';
+    const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+    const soundIcon = document.getElementById('soundIcon');
+
+    function updateSoundUi() {
+        if (soundEnabled) {
+            soundIcon.className = 'bi bi-volume-up-fill text-primary';
+            toggleSoundBtn.title = 'Audio Chimes: ON (Click to mute)';
+        } else {
+            soundIcon.className = 'bi bi-volume-mute-fill text-muted';
+            toggleSoundBtn.title = 'Audio Chimes: MUTED (Click to enable)';
+        }
+    }
+    updateSoundUi();
+
+    toggleSoundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        localStorage.setItem('pos_sound_enabled', soundEnabled);
+        updateSoundUi();
+        if (soundEnabled) playPosChime('add');
+    });
+
+    const productGrid = document.getElementById('productGrid');
+    const cartItemsList = document.getElementById('cartItemsList');
+    const emptyNotice = document.getElementById('emptyCartNotice');
+    const barcodeInput = document.getElementById('barcodeSearchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const btnCheckout = document.getElementById('btnCheckout');
+    const txtDiscount = document.getElementById('txtDiscount');
+    const selPaymentMethod = document.getElementById('selPaymentMethod');
+    const txtTendered = document.getElementById('txtTendered');
+    const changeDueRow = document.getElementById('changeDueRow');
+    const lblChangeDue = document.getElementById('lblChangeDue');
+    const chkAge = document.getElementById('chkAgeVerification');
+
+    function renderCatalog(products) {
+        productGrid.innerHTML = '';
+        if (!products.length) {
+            productGrid.innerHTML = '<div class="col-12 text-center text-muted py-5">No products found.</div>';
+            return;
+        }
+
+        products.forEach(p => {
+            const outOfStock = p.stock <= 0;
+            const isLowStock = p.stock > 0 && p.stock <= 5;
+            const col = document.createElement('div');
+            col.className = 'col-sm-6 col-md-4 col-xl-3';
+            
+            let badgeHtml = '';
+            if (outOfStock) {
+                badgeHtml = '<span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Out of stock</span>';
+            } else if (isLowStock) {
+                badgeHtml = `<span class="badge bg-warning text-dark font-monospace" style="font-size: 0.65rem;">Only ${p.stock} left!</span>`;
+            } else {
+                badgeHtml = `<span class="badge bg-success font-monospace" style="font-size: 0.65rem;">${p.stock} in stock</span>`;
+            }
+
+            col.innerHTML = `
+                <div class="product-tile h-100 d-flex flex-column justify-content-between ${outOfStock ? 'opacity-50' : ''}" data-id="${p.id}">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            ${badgeHtml}
+                            <span class="badge bg-light text-dark border" style="font-size: 0.65rem;">${p.volume_ml}ml</span>
+                        </div>
+                        <div class="fw-semibold text-truncate small" title="${p.name}">${p.name}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">SKU: ${p.sku}</div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top">
+                        <span class="fw-bold text-dark">₹${p.selling_price.toFixed(2)}</span>
+                        <button class="btn btn-sm btn-outline-brand py-0 px-2" ${outOfStock ? 'disabled' : ''}>
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            if (!outOfStock) {
+                col.querySelector('.product-tile').addEventListener('click', () => addToCart(p));
+            }
+            productGrid.appendChild(col);
+        });
+    }
+
+    // Web Audio API POS Chime Synthesizer
+    function playPosChime(type) {
+        if (!soundEnabled) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === 'add') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime); // High chime A5
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.1);
+            } else if (type === 'remove') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(330, ctx.currentTime); // Soft low click E4
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.08);
+            } else if (type === 'success') {
+                // Two-tone checkout success chord
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08); // A5
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.3);
+            }
+        } catch (e) {
+            // Audio context not allowed until user interaction
+        }
+    }
+
+    function addToCart(product) {
+        const existing = cart.find(item => item.product_id === product.id);
+        if (existing) {
+            if (existing.quantity + 1 > product.stock) {
+                alert(`Cannot add more. Only ${product.stock} units available in stock.`);
+                return;
+            }
+            existing.quantity += 1;
+        } else {
+            if (product.stock < 1) {
+                alert('Product is out of stock.');
+                return;
+            }
+            cart.push({
+                product_id: product.id,
+                name: product.name,
+                volume_ml: product.volume_ml,
+                unit_price: product.selling_price,
+                tax_rate: product.tax_rate,
+                quantity: 1,
+                max_stock: product.stock,
+            });
+        }
+        playPosChime('add');
+        renderCart();
+    }
+
+    function renderCart() {
+        if (!cart.length) {
+            emptyNotice.style.display = 'block';
+            cartItemsList.innerHTML = '';
+            cartItemsList.appendChild(emptyNotice);
+            btnCheckout.disabled = true;
+            updateTotals();
+            return;
+        }
+
+        emptyNotice.style.display = 'none';
+        cartItemsList.innerHTML = '';
+
+        cart.forEach((item, index) => {
+            const lineSub = item.unit_price * item.quantity;
+            const lineDiv = document.createElement('div');
+            lineDiv.className = 'd-flex align-items-center justify-content-between py-2 border-bottom';
+            lineDiv.innerHTML = `
+                <div class="flex-grow-1 me-2 text-truncate">
+                    <div class="fw-semibold small text-truncate">${item.name} (${item.volume_ml}ml)</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">₹${item.unit_price.toFixed(2)} &bull; Tax: ${item.tax_rate}%</div>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <button class="btn btn-sm btn-light border py-0 px-2 btn-qty-minus">-</button>
+                    <span class="px-2 fw-bold small">${item.quantity}</span>
+                    <button class="btn btn-sm btn-light border py-0 px-2 btn-qty-plus">+</button>
+                </div>
+                <div class="text-end ms-3" style="min-width: 65px;">
+                    <div class="fw-bold small font-mono">₹${lineSub.toFixed(2)}</div>
+                    <a href="javascript:void(0)" class="text-danger small text-decoration-none btn-remove">&times; remove</a>
+                </div>
+            `;
+
+            lineDiv.querySelector('.btn-qty-minus').addEventListener('click', () => {
+                playPosChime('remove');
+                if (item.quantity > 1) {
+                    item.quantity -= 1;
+                } else {
+                    cart.splice(index, 1);
+                }
+                renderCart();
+            });
+
+            lineDiv.querySelector('.btn-qty-plus').addEventListener('click', () => {
+                if (item.quantity + 1 > item.max_stock) {
+                    alert(`Maximum stock reached (${item.max_stock} units).`);
+                    return;
+                }
+                item.quantity += 1;
+                playPosChime('add');
+                renderCart();
+            });
+
+            lineDiv.querySelector('.btn-remove').addEventListener('click', () => {
+                playPosChime('remove');
+                cart.splice(index, 1);
+                renderCart();
+            });
+
+            cartItemsList.appendChild(lineDiv);
+        });
+
+        btnCheckout.disabled = false;
+        updateTotals();
+    }
+
+    function calculateGrandTotal() {
+        let subtotal = 0;
+        let tax = 0;
+        cart.forEach(item => {
+            const lineSub = item.unit_price * item.quantity;
+            const lineTax = (lineSub * item.tax_rate) / 100;
+            subtotal += lineSub;
+            tax += lineTax;
+        });
+        const discount = parseFloat(txtDiscount.value) || 0;
+        return Math.max(0, subtotal + tax - discount);
+    }
+
+    function updateTotals() {
+        let subtotal = 0;
+        let tax = 0;
+
+        cart.forEach(item => {
+            const lineSub = item.unit_price * item.quantity;
+            const lineTax = (lineSub * item.tax_rate) / 100;
+            subtotal += lineSub;
+            tax += lineTax;
+        });
+
+        const discount = parseFloat(txtDiscount.value) || 0;
+        const grandTotal = Math.max(0, subtotal + tax - discount);
+
+        document.getElementById('lblSubtotal').innerText = '₹' + subtotal.toFixed(2);
+        document.getElementById('lblTax').innerText = '₹' + tax.toFixed(2);
+        document.getElementById('lblGrandTotal').innerText = '₹' + grandTotal.toFixed(2);
+
+        // Update change calculation
+        const tendered = parseFloat(txtTendered.value) || 0;
+        const changeDue = Math.max(0, tendered - grandTotal);
+        lblChangeDue.innerText = '₹' + changeDue.toFixed(2);
+    }
+
+    // Quick Cash Presets click handler
+    document.querySelectorAll('.btn-quick-cash').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-val');
+            const total = calculateGrandTotal();
+            if (val === 'exact') {
+                txtTendered.value = total > 0 ? total.toFixed(2) : '0';
+            } else {
+                txtTendered.value = parseFloat(val).toFixed(2);
+            }
+            updateTotals();
+            playPosChime('add');
+        });
+    });
+
+    // Barcode scanner / Search handler
+    let debounceTimer;
+    barcodeInput.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            const q = barcodeInput.value.trim();
+            fetch(`/pos/api/search/?q=${encodeURIComponent(q)}`)
+                .then(r => r.json())
+                .then(data => {
+                    activeProducts = data.products || [];
+                    renderCatalog(activeProducts);
+                    // If exact single barcode match, auto-add
+                    if (activeProducts.length === 1 && activeProducts[0].barcode.toLowerCase() === q.toLowerCase()) {
+                        addToCart(activeProducts[0]);
+                        barcodeInput.value = '';
+                    }
+                });
+        }, 250);
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+        barcodeInput.value = '';
+        renderCatalog(INITIAL_PRODUCTS);
+        barcodeInput.focus();
+    });
+
+    // Category Filter Buttons
+    document.querySelectorAll('.category-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.category-filter').forEach(b => {
+                b.classList.remove('btn-dark', 'active');
+                b.classList.add('btn-outline-secondary');
+            });
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-dark', 'active');
+
+            const catId = btn.getAttribute('data-cat');
+            if (!catId) {
+                renderCatalog(INITIAL_PRODUCTS);
+            } else {
+                const filtered = INITIAL_PRODUCTS.filter(p => p.category_id == catId);
+                renderCatalog(filtered);
+            }
+        });
+    });
+
+    // Financial Inputs Listeners
+    txtDiscount.addEventListener('input', updateTotals);
+    txtTendered.addEventListener('input', updateTotals);
+
+    selPaymentMethod.addEventListener('change', () => {
+        const isCash = selPaymentMethod.value === 'cash';
+        document.getElementById('cashTenderedCol').style.display = isCash ? 'block' : 'none';
+        document.getElementById('quickCashRow').style.display = isCash ? 'flex' : 'none';
+        changeDueRow.style.display = isCash ? 'flex' : 'none';
+    });
+
+    // Copy Invoice Helper
+    document.getElementById('btnCopyInvoice').addEventListener('click', () => {
+        const invNum = document.getElementById('modalInvoiceNum').innerText;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(invNum).then(() => {
+                const copyText = document.getElementById('copyText');
+                const copyIcon = document.getElementById('copyIcon');
+                copyText.innerText = 'Copied!';
+                copyIcon.className = 'bi bi-check-lg text-success';
+                setTimeout(() => {
+                    copyText.innerText = 'Copy';
+                    copyIcon.className = 'bi bi-clipboard';
+                }, 2000);
+            });
+        }
+    });
+
+    // Live Customer Search API Autocomplete
+    const customerInput = document.getElementById('customerInput');
+    const selectedCustomerId = document.getElementById('selectedCustomerId');
+    const btnClearCustomer = document.getElementById('btnClearCustomer');
+    const customerSuggestions = document.getElementById('customerSuggestions');
+    let customerDebounce;
+
+    customerInput.addEventListener('input', () => {
+        clearTimeout(customerDebounce);
+        const q = customerInput.value.trim();
+        if (q.length < 1) {
+            customerSuggestions.style.display = 'none';
+            customerSuggestions.innerHTML = '';
+            selectedCustomerId.value = '';
+            btnClearCustomer.style.display = 'none';
+            return;
+        }
+
+        customerDebounce = setTimeout(() => {
+            fetch(`/customers/api/search/?q=${encodeURIComponent(q)}`)
+                .then(r => r.json())
+                .then(data => {
+                    const results = data.results || [];
+                    if (!results.length) {
+                        customerSuggestions.style.display = 'none';
+                        customerSuggestions.innerHTML = '';
+                        return;
+                    }
+                    customerSuggestions.innerHTML = '';
+                    results.forEach(c => {
+                        const item = document.createElement('a');
+                        item.href = 'javascript:void(0)';
+                        item.className = 'list-group-item list-group-item-action py-1 px-2 small d-flex justify-content-between align-items-center';
+                        item.innerHTML = `<strong>${c.name}</strong> <span class="text-muted font-monospace">${c.phone || ''}</span>`;
+                        item.addEventListener('click', () => {
+                            customerInput.value = c.name;
+                            selectedCustomerId.value = c.id;
+                            customerSuggestions.style.display = 'none';
+                            btnClearCustomer.style.display = 'inline-block';
+                        });
+                        customerSuggestions.appendChild(item);
+                    });
+                    customerSuggestions.style.display = 'block';
+                })
+                .catch(() => {
+                    customerSuggestions.style.display = 'none';
+                });
+        }, 250);
+    });
+
+    btnClearCustomer.addEventListener('click', () => {
+        customerInput.value = '';
+        selectedCustomerId.value = '';
+        btnClearCustomer.style.display = 'none';
+        customerSuggestions.style.display = 'none';
+        customerInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!customerInput.contains(e.target) && !customerSuggestions.contains(e.target)) {
+            customerSuggestions.style.display = 'none';
+        }
+    });
+
+    // Checkout handler
+    btnCheckout.addEventListener('click', () => {
+        if (!chkAge.checked) {
+            alert('Please verify customer legal age before completing transaction.');
+            return;
+        }
+
+        const discount = parseFloat(txtDiscount.value) || 0;
+        const tendered = parseFloat(txtTendered.value) || 0;
+        const method = selPaymentMethod.value;
+        const customerName = customerInput.value.trim();
+        const customerId = selectedCustomerId.value ? parseInt(selectedCustomerId.value) : null;
+
+        btnCheckout.disabled = true;
+        btnCheckout.innerText = 'Processing...';
+
+        const payload = {
+            cart: cart.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
+            payment_method: method,
+            discount_amount: discount,
+            amount_tendered: tendered,
+            customer_id: customerId,
+            customer_name: customerName,
+            age_verified: true,
+        };
+
+        fetch('/pos/api/checkout/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify(payload),
+        })
+        .then(r => r.json())
+        .then(res => {
+            btnCheckout.disabled = false;
+            btnCheckout.innerText = 'Complete Checkout (F9)';
+
+            if (res.success) {
+                playPosChime('success');
+
+                // Populate Modal
+                document.getElementById('modalInvoiceNum').innerText = res.invoice_number;
+                document.getElementById('modalGrandTotal').innerText = '₹' + res.grand_total.toFixed(2);
+                document.getElementById('modalTendered').innerText = '₹' + res.amount_tendered.toFixed(2);
+                document.getElementById('modalChange').innerText = '₹' + res.change_due.toFixed(2);
+                document.getElementById('btnModalThermal').href = res.receipt_url;
+                document.getElementById('btnModalPDF').href = res.pdf_url;
+
+                const modal = new bootstrap.Modal(document.getElementById('saleSuccessModal'));
+                modal.show();
+
+                // Reset cart & inputs
+                cart = [];
+                renderCart();
+                txtDiscount.value = 0;
+                txtTendered.value = '';
+                customerInput.value = '';
+                selectedCustomerId.value = '';
+                btnClearCustomer.style.display = 'none';
+                customerSuggestions.style.display = 'none';
+            } else {
+                alert('Checkout Error: ' + res.error);
+            }
+        })
+        .catch(err => {
+            btnCheckout.disabled = false;
+            btnCheckout.innerText = 'Complete Checkout (F9)';
+            alert('Network or system error during checkout.');
+        });
+    });
+
+    // POS Global Keyboard Shortcuts (F2, F4, F9, Esc, F1 / ?)
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'F2') {
+            e.preventDefault();
+            barcodeInput.focus();
+            barcodeInput.select();
+        } else if (e.key === 'F4') {
+            e.preventDefault();
+            const custInp = document.getElementById('customerInput');
+            if (custInp) {
+                custInp.focus();
+                custInp.select();
+            }
+        } else if (e.key === 'F9' && !btnCheckout.disabled) {
+            e.preventDefault();
+            btnCheckout.click();
+        } else if (e.key === 'Escape') {
+            const successModal = bootstrap.Modal.getInstance(document.getElementById('saleSuccessModal'));
+            const shortcutsModal = bootstrap.Modal.getInstance(document.getElementById('posShortcutsModal'));
+            if (successModal) {
+                successModal.hide();
+                setTimeout(() => barcodeInput.focus(), 250);
+            } else if (shortcutsModal) {
+                shortcutsModal.hide();
+                setTimeout(() => barcodeInput.focus(), 250);
+            } else {
+                barcodeInput.value = '';
+                renderCatalog(INITIAL_PRODUCTS);
+                barcodeInput.focus();
+            }
+        } else if (e.key === 'F1' || (e.key === '?' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
+            e.preventDefault();
+            const shortcutsModal = new bootstrap.Modal(document.getElementById('posShortcutsModal'));
+            shortcutsModal.show();
+        }
+    });
+
+    // Initial render & autofocus
+    renderCatalog(INITIAL_PRODUCTS);
+    setTimeout(() => barcodeInput.focus(), 300);
+</script>
+{% endblock %}

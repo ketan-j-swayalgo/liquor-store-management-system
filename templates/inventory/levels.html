@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Inventory Stock Levels — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-layers-fill text-warning me-2"></i>Stock Levels & Valuation</h3>
+        <p class="text-muted small mb-0">Overview of available liquor stock, active FEFO batches, and statutory reorder thresholds.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'inventory:receive' %}" class="btn btn-brand btn-sm px-3">
+            <i class="bi bi-box-arrow-in-down me-1"></i> Quick Stock In
+        </a>
+        <a href="{% url 'inventory:adjust' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-sliders me-1"></i> Stock Adjustment
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Inventory Value (at Cost)</div>
+            <div class="fs-4 fw-bold text-dark mt-1 price-display">₹{{ value|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Low-Stock Products</div>
+            <div class="fs-4 fw-bold text-warning mt-1">{{ low|length }} items</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Expired Batches</div>
+            <div class="fs-4 fw-bold text-danger mt-1">{{ expired|length }} batches</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-metric p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Near Expiry (Warning)</div>
+            <div class="fs-4 fw-bold text-primary mt-1">{{ near_expiry|length }} batches</div>
+        </div>
+    </div>
+</div>
+
+{% if expired %}
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+        <div>
+            <strong>Expired Stock Warning (Blocked from Sale):</strong>
+            {% for b in expired %}
+                <span class="badge bg-danger ms-1">{{ b.product.name }} (Batch: {{ b.batch_number }}, {{ b.quantity }} units)</span>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<!-- Inventory Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th class="text-center">Current Stock</th>
+                    <th class="text-center">Reorder Threshold</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                    <tr>
+                        <td class="fw-bold">
+                            <a href="{% url 'products:detail' p.pk %}" class="text-decoration-none">{{ p.name }}</a>
+                        </td>
+                        <td class="small font-monospace text-muted">{{ p.sku }}</td>
+                        <td class="small">{{ p.category.name }}</td>
+                        <td class="text-center fw-bold {% if p.stock <= p.reorder_level %}text-danger{% else %}text-success{% endif %}">
+                            {{ p.stock|default:0 }}
+                            {% if p.stock <= p.reorder_level %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger ms-1" style="font-size: 0.65rem;">LOW</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center text-muted">{{ p.reorder_level }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'products:detail' p.pk %}" class="btn btn-sm btn-light border py-0 px-2" title="Batches & Movement">
+                                <i class="bi bi-clock-history me-1"></i> History
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-5">No products found in inventory.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

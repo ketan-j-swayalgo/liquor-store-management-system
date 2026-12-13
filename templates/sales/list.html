@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Sales Invoices — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-journal-check text-warning me-2"></i>Sales & Invoices History</h3>
+        <p class="text-muted small mb-0">Browse historical counter sales, print thermal receipts, or process customer returns.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'sales:daily_closing' %}" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-calendar-check me-1"></i> Daily Closing
+        </a>
+        <a href="{% url 'pos:terminal' %}" class="btn btn-pos btn-sm px-3">
+            <i class="bi bi-cart-plus me-1"></i> Open POS Terminal
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted">Search Invoice / Customer</label>
+            <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Invoice # or customer...">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted">From Date</label>
+            <input type="date" name="start_date" value="{{ request.GET.start_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted">To Date</label>
+            <input type="date" name="end_date" value="{{ request.GET.end_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted">Payment Method</label>
+            <select name="payment_method" class="form-select form-select-sm">
+                <option value="">All Methods</option>
+                {% for code, label in payment_methods %}
+                    <option value="{{ code }}" {% if request.GET.payment_method == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for code, label in statuses %}
+                    <option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-dark w-100">Filter</button>
+            <a href="{% url 'sales:list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Sales Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date & Time</th>
+                    <th>Cashier</th>
+                    <th>Customer</th>
+                    <th>Subtotal</th>
+                    <th>Tax</th>
+                    <th>Grand Total</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                    <tr>
+                        <td class="fw-bold">
+                            <a href="{% url 'sales:detail' sale.pk %}" class="text-decoration-none">{{ sale.invoice_number }}</a>
+                        </td>
+                        <td class="small text-muted">{{ sale.created_at|date:"d M Y, h:i A" }}</td>
+                        <td class="small">{{ sale.cashier.username }}</td>
+                        <td class="small">{{ sale.customer_name }}</td>
+                        <td class="small text-muted">₹{{ sale.subtotal }}</td>
+                        <td class="small text-muted">₹{{ sale.tax_amount }}</td>
+                        <td class="fw-bold text-dark">₹{{ sale.grand_total }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border text-uppercase font-monospace" style="font-size: 0.7rem;">
+                                {{ sale.get_payment_method_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if sale.status == 'completed' %}
+                                <span class="badge bg-success bg-opacity-10 text-success">Completed</span>
+                            {% elif sale.status == 'partial_return' %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning">Partial Return</span>
+                            {% elif sale.status == 'returned' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger">Returned</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ sale.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'sales:detail' sale.pk %}" class="btn btn-sm btn-light border py-0 px-2" title="View Detail">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'sales:thermal_receipt' sale.pk %}" target="_blank" class="btn btn-sm btn-light border py-0 px-2" title="Receipt">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            <a href="{% url 'sales:pdf_invoice' sale.pk %}" target="_blank" class="btn btn-sm btn-light border py-0 px-2 text-primary" title="Download PDF">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="10" class="text-center text-muted py-5">No sales invoices found matching criteria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="p-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm m-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

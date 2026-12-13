@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Edit Expense{% else %}Record Expense{% endif %} — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h3 class="font-heading fw-bold mb-1">
+                    <i class="bi bi-cash-stack text-warning me-2"></i>
+                    {% if form.instance.pk %}Edit Expense: {{ form.instance.title }}{% else %}Record Operating Expense{% endif %}
+                </h3>
+                <p class="text-muted small mb-0 font-dialogue">"Log store utility bills, lease payments, refrigeration maintenance, or staff disbursements."</p>
+            </div>
+            <a href="{% url 'expenses:list' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Expenses
+            </a>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-3 mb-3">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Disbursement Voucher</span>
+                <h5 class="font-heading fw-bold mt-1 mb-0">Expense Details</h5>
+            </div>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Expense Category <span class="text-danger">*</span></label>
+                        {{ form.category }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Expense Date <span class="text-danger">*</span></label>
+                        {{ form.expense_date }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-muted">Expense Title / Payee <span class="text-danger">*</span></label>
+                        {{ form.title }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Amount (₹) <span class="text-danger">*</span></label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Payment Method</label>
+                        {{ form.payment_method }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Voucher / Cheque / Transaction Ref #</label>
+                        {{ form.reference_number }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Attach Receipt / Bill Document</label>
+                        {{ form.receipt }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-muted">Description / Audit Justification</label>
+                        {{ form.description }}
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-end gap-2">
+                    <a href="{% url 'expenses:list' %}" class="btn btn-light border px-4">Cancel</a>
+                    <button type="submit" class="btn btn-brand px-4 shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Save Expense Voucher
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,305 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt #{{ sale.invoice_number }} — Gandharv Hotel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        @page {
+            size: 80mm auto;
+            margin: 0;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 20px 10px;
+            color: #111827;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .action-bar {
+            width: 100%;
+            max-width: 360px;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-action:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+        .btn-primary-action {
+            background: #0f172a;
+            color: #f59e0b;
+            border-color: #0f172a;
+        }
+        .btn-primary-action:hover {
+            background: #1e293b;
+            color: #fbbf24;
+        }
+        .receipt-slip {
+            width: 78mm;
+            max-width: 100%;
+            background: #ffffff;
+            padding: 12px 10px;
+            font-size: 11px;
+            line-height: 1.35;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .bold { font-weight: 700; }
+        .divider {
+            border-top: 1px dashed #64748b;
+            margin: 8px 0;
+        }
+        .double-divider {
+            border-top: 2px solid #0f172a;
+            margin: 8px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        th, td {
+            padding: 2px 0;
+            vertical-align: top;
+        }
+        .header-title {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            margin-bottom: 2px;
+            color: #0f172a;
+        }
+        .cellar-tag {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+            color: #b45309;
+        }
+        .motto-tag {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            font-size: 9.5px;
+            color: #475569;
+            margin-top: 2px;
+            margin-bottom: 4px;
+        }
+        .store-meta {
+            font-size: 9.5px;
+            color: #334155;
+            line-height: 1.25;
+        }
+        .warning-box {
+            font-size: 8.5px;
+            text-align: center;
+            margin-top: 8px;
+            line-height: 1.25;
+            border: 1px solid #0f172a;
+            padding: 4px 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .barcode-strip {
+            height: 36px;
+            background: repeating-linear-gradient(
+                90deg,
+                #000 0px,
+                #000 2px,
+                transparent 2px,
+                transparent 4px,
+                #000 4px,
+                #000 7px,
+                transparent 7px,
+                transparent 8px,
+                #000 8px,
+                #000 11px,
+                transparent 11px,
+                transparent 14px,
+                #000 14px,
+                #000 15px,
+                transparent 15px,
+                transparent 18px
+            );
+            margin: 6px auto 2px;
+            width: 82%;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .action-bar {
+                display: none !important;
+            }
+            .receipt-slip {
+                box-shadow: none !important;
+                border: none !important;
+                width: 76mm !important;
+                padding: 6px 2px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="action-bar no-print">
+        <button onclick="window.print()" class="btn-action btn-primary-action">
+            <i class="bi bi-printer-fill"></i> Print Receipt
+        </button>
+        <a href="{% url 'pos:terminal' %}" class="btn-action">
+            <i class="bi bi-arrow-left"></i> POS Terminal
+        </a>
+        <button onclick="window.close()" class="btn-action">
+            <i class="bi bi-x-lg"></i> Close
+        </button>
+    </div>
+
+    <div class="receipt-slip">
+        <div class="text-center">
+            <img src="{% static 'img/logo.jpg' %}" alt="Logo" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; margin-bottom: 3px; filter: grayscale(100%);">
+            <div class="header-title">{{ settings.store_name|default:"GANDHARV HOTEL" }}</div>
+            <div class="cellar-tag">FINE SPIRITS &bull; RESERVE CELLAR</div>
+            <div class="motto-tag">&ldquo;Aged in Charred White Oak &bull; Bottled with Honour&rdquo;</div>
+            <div class="store-meta">
+                {% if settings.address %}<div>{{ settings.address }}</div>{% endif %}
+                {% if settings.license_number %}<div>Excise Lic / GSTIN: <strong>{{ settings.license_number }}</strong></div>{% endif %}
+                {% if settings.phone %}<div>Helpline / Ph: {{ settings.phone }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+            <div>Tax Invoice: <span class="bold">{{ sale.invoice_number }}</span></div>
+            <div>Timestamp: {{ sale.created_at|date:"d M Y &bull; H:i:s" }}</div>
+            <div>Cashier Reg: {{ sale.cashier.username }}</div>
+            <div>Patron / Buyer: <span class="bold">{{ sale.customer_name|default:"Walk-in Customer" }}</span></div>
+            <div>Register Station: TERMINAL #01</div>
+        </div>
+
+        <div class="double-divider"></div>
+
+        <table>
+            <thead>
+                <tr style="border-bottom: 1px solid #000;">
+                    <th style="text-align: left;">Item Description</th>
+                    <th style="text-align: center; width: 30px;">Qty</th>
+                    <th style="text-align: right; width: 55px;">Rate</th>
+                    <th style="text-align: right; width: 60px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td colspan="4" style="text-align: left; padding-top: 4px;" class="bold">
+                            {{ item.product.name }} <span style="font-weight: normal; font-size: 9.5px;">({{ item.product.volume_ml }}ml)</span>
+                        </td>
+                    </tr>
+                    <tr style="border-bottom: 1px dashed #cbd5e1;">
+                        <td style="font-size: 9px; color: #64748b;">SKU: {{ item.product.sku }}</td>
+                        <td style="text-align: center;" class="bold">{{ item.quantity }}</td>
+                        <td class="text-right">₹{{ item.unit_price }}</td>
+                        <td class="text-right bold">₹{{ item.total_price }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="divider"></div>
+
+        <table>
+            <tr>
+                <td>Taxable Value (Subtotal):</td>
+                <td class="text-right">₹{{ sale.subtotal }}</td>
+            </tr>
+            {% if sale.discount_amount > 0 %}
+                <tr>
+                    <td>Promotional Discount:</td>
+                    <td class="text-right">-₹{{ sale.discount_amount }}</td>
+                </tr>
+            {% endif %}
+            <tr>
+                <td>Applicable Excise &amp; Tax:</td>
+                <td class="text-right">₹{{ sale.tax_amount }}</td>
+            </tr>
+            <tr class="bold" style="font-size: 13px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                <td style="padding: 4px 0;">NET PAYABLE:</td>
+                <td class="text-right" style="padding: 4px 0;">₹{{ sale.grand_total }}</td>
+            </tr>
+            <tr>
+                <td style="padding-top: 4px;">Tender Mode ({{ sale.get_payment_method_display }}):</td>
+                <td class="text-right" style="padding-top: 4px;">₹{{ sale.amount_tendered|default:sale.grand_total }}</td>
+            </tr>
+            {% if sale.payment_method == 'cash' and sale.change_due > 0 %}
+                <tr class="bold">
+                    <td>Change Returned:</td>
+                    <td class="text-right">₹{{ sale.change_due }}</td>
+                </tr>
+            {% endif %}
+        </table>
+
+        <div class="divider"></div>
+
+        <!-- Simulated Barcode for Optical POS Scanners -->
+        <div class="text-center">
+            <div class="barcode-strip"></div>
+            <div style="font-size: 9px; letter-spacing: 2px;" class="bold">*{{ sale.invoice_number }}*</div>
+        </div>
+
+        <div class="warning-box">
+            STATUTORY WARNING: ALCOHOL CONSUMPTION IS INJURIOUS TO HEALTH. BE SAFE &bull; DON'T DRINK AND DRIVE.
+        </div>
+
+        <div style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; text-align: center; margin-top: 8px; font-size: 10px; color: #334155;">
+            &ldquo;Thank you for visiting Gandharv Hotel. Savour each moment responsibly.&rdquo;
+        </div>
+        <div style="font-size: 8.5px; text-align: center; margin-top: 4px; color: #64748b;">
+            *** Retain Bill for Legal Compliance &amp; Returns ***
+        </div>
+    </div>
+
+    <script>
+        // Check if query string has ?autoprint=1 or normal prompt
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('autoprint') === '1') {
+                setTimeout(function() { window.print(); }, 350);
+            }
+        };
+    </script>
+</body>
+</html>

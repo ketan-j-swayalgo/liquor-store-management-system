@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Supplier Payments — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-wallet2 text-warning me-2"></i>Distributor Disbursements
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">{{ payments|length }} Payments</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Disbursement register for distillery consignments, invoice settlements, and account balance reconciliation."</p>
+    </div>
+    {% if can_manage %}
+        <a href="{% url 'purchases:payment_create' %}" class="btn btn-brand btn-sm px-3 shadow-sm">
+            <i class="bi bi-credit-card-2-front-fill me-1"></i> Record Disbursement
+        </a>
+    {% endif %}
+</div>
+
+<!-- Payments Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Payment #</th>
+                    <th>Supplier / Distributor</th>
+                    <th>Date</th>
+                    <th>Method</th>
+                    <th>Reference / Cheque #</th>
+                    <th>Related PO</th>
+                    <th class="text-end">Amount Paid</th>
+                    <th>Recorded By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                    <tr>
+                        <td class="fw-bold font-mono">{{ p.payment_number }}</td>
+                        <td class="fw-semibold">
+                            <a href="{% url 'suppliers:detail' p.supplier.pk %}" class="text-decoration-none text-dark">{{ p.supplier.name }}</a>
+                        </td>
+                        <td class="small text-muted">{{ p.payment_date|date:"d M Y" }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ p.get_payment_method_display }}</span></td>
+                        <td class="small font-mono text-muted">{{ p.reference_number|default:"—" }}</td>
+                        <td class="small">
+                            {% if p.purchase_order %}
+                                <a href="{% url 'purchases:detail' p.purchase_order.pk %}" class="text-decoration-none font-mono">{{ p.purchase_order.po_number }}</a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold price-display text-success">₹{{ p.amount }}</td>
+                        <td class="small text-muted">{{ p.created_by.username|default:"System" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-5 font-dialogue">No supplier payments recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm m-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

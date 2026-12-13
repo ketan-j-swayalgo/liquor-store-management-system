@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Customers — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1 display-font"><i class="bi bi-people-fill text-warning me-2"></i>Customer Directory & Loyalty Profiles</h3>
+        <p class="text-muted small mb-0">Optional customer profiles for repeat buyers, loyalty rewards, and historical orders.</p>
+    </div>
+    {% if can_manage %}
+        <a href="{% url 'customers:create' %}" class="btn btn-brand btn-sm px-3">
+            <i class="bi bi-person-plus me-1"></i> New Customer Profile
+        </a>
+    {% endif %}
+</div>
+
+<!-- Search -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Search by name, phone number, or email...">
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-dark w-100">Search</button>
+            <a href="{% url 'customers:list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Customers Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Customer Name</th>
+                    <th>Phone Number</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>Created At</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in customers %}
+                    <tr>
+                        <td class="fw-bold">
+                            <a href="{% url 'customers:detail' c.pk %}" class="text-decoration-none">{{ c.name }}</a>
+                        </td>
+                        <td class="small font-monospace">{{ c.phone }}</td>
+                        <td class="small text-muted">{{ c.email|default:"—" }}</td>
+                        <td class="small text-muted">{{ c.address|default:"—"|truncatechars:35 }}</td>
+                        <td class="small text-muted">{{ c.created_at|date:"d M Y" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'customers:detail' c.pk %}" class="btn btn-sm btn-light border py-0 px-2" title="View Detail">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if can_manage %}
+                                <a href="{% url 'customers:update' c.pk %}" class="btn btn-sm btn-light border py-0 px-2" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-5">No customer records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="p-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm m-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

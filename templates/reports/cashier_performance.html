@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Cashier Performance — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-people-fill text-warning me-2"></i>Staff &amp; Cashier Performance Audit
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">Staff Productivity</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} &bull; "Monitor register operator transaction speed, ticket size averages, and revenue tally."</p>
+    </div>
+    <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Reports Hub
+    </a>
+</div>
+
+<!-- Date Filter -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit End Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-funnel me-1"></i> Filter Performance
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Performance Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="font-heading fw-bold mb-0">Operator Shift Ledger</h5>
+        <span class="badge bg-light text-dark border">{{ performance|length }} Cashiers</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Cashier Username</th>
+                    <th class="text-center">Transactions Processed</th>
+                    <th class="text-end">Average Ticket Size</th>
+                    <th class="text-end">Total Sales Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in performance %}
+                    <tr>
+                        <td class="fw-bold font-heading">
+                            <i class="bi bi-person-badge text-warning me-2"></i>{{ row.cashier__username }}
+                        </td>
+                        <td class="text-center font-mono fw-bold">{{ row.total_transactions }} receipts</td>
+                        <td class="text-end price-display">₹{{ row.avg_ticket|floatformat:2 }}</td>
+                        <td class="text-end fw-bold text-success price-display">₹{{ row.total_sales|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-5 font-dialogue">No cashier activity during this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

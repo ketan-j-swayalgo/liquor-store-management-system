@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Receive Goods — PO {{ order.po_number }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h3 class="font-heading fw-bold mb-0">
+                        <i class="bi bi-box-arrow-in-down text-success me-2"></i>Goods Receipt Note (GRN)
+                    </h3>
+                    <span class="badge bg-amber-subtle text-amber border-amber font-mono">{{ order.po_number }}</span>
+                </div>
+                <p class="text-muted small mb-0 mt-1 font-dialogue">Distributor: {{ order.supplier.name }} &bull; "Verify intact seals, assign batch lot numbers, and ingest into FEFO inventory."</p>
+            </div>
+            <a href="{% url 'purchases:detail' order.pk %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to PO
+            </a>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <!-- Delivery Details -->
+            <div class="card border-0 shadow-sm p-4 bg-white mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+                <div class="border-bottom pb-3 mb-3">
+                    <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Consignment Verification</span>
+                    <h5 class="font-heading fw-bold mt-1 mb-0">Supplier Delivery Documentation</h5>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Supplier Invoice / Challan Number <span class="text-danger">*</span></label>
+                        <input type="text" name="supplier_invoice_number" class="form-control" placeholder="e.g. INV-98765" required>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small text-muted">Supplier Invoice Date</label>
+                        <input type="date" name="supplier_invoice_date" value="{{ today|date:'Y-m-d' }}" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-muted">Receiving Remarks / Seal Audit</label>
+                        <input type="text" name="notes" class="form-control" placeholder="e.g. Consignment verified, excise stamps checked, seals intact...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items to Receive -->
+            <div class="card border-0 shadow-sm p-4 bg-white mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+                <div class="border-bottom pb-3 mb-3">
+                    <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Stock Ingestion &amp; Expiry</span>
+                    <h5 class="font-heading fw-bold mt-1 mb-0">Consignment Batch Allocation</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle table-custom">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Spirit / Product</th>
+                                <th class="text-center" style="width: 100px;">Remaining</th>
+                                <th style="width: 130px;">Receive Qty</th>
+                                <th style="width: 160px;">Batch / Lot #</th>
+                                <th style="width: 160px;">Expiry Date</th>
+                                <th style="width: 130px;">Unit Cost (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in pending_items %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ item.product.name }} ({{ item.product.volume_ml }}ml)</div>
+                                        <div class="text-muted small font-mono">SKU: {{ item.product.sku }}</div>
+                                        <input type="hidden" name="item_id[]" value="{{ item.id }}">
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary rounded-pill">{{ item.remaining_quantity }}</span>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="receive_qty[]" class="form-control form-control-sm text-center font-mono"
+                                               value="{{ item.remaining_quantity }}" min="0" max="{{ item.remaining_quantity }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="batch_number[]" class="form-control form-control-sm font-mono"
+                                               placeholder="BATCH-001" required>
+                                    </td>
+                                    <td>
+                                        <input type="date" name="expiry_date[]" class="form-control form-control-sm"
+                                               {% if item.product.tracks_expiry %}required{% endif %}>
+                                        {% if item.product.tracks_expiry %}
+                                            <span class="text-danger small font-mono" style="font-size: 0.68rem;">* Expiry required</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <input type="number" name="unit_cost[]" class="form-control form-control-sm text-end font-mono"
+                                               value="{{ item.unit_cost }}" step="0.01" min="0">
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="6" class="text-center text-muted py-5 font-dialogue">All items in this purchase order have already been received into inventory.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-end gap-2 mb-4">
+                <a href="{% url 'purchases:detail' order.pk %}" class="btn btn-light border px-4">Cancel</a>
+                <button type="submit" class="btn btn-success px-4 text-white shadow-sm" onclick="return confirm('Confirm stock receipt? Stock will be added to active inventory.')">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Confirm &amp; Ingest into Active Cellar Stock
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }} — Supplier Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-truck text-warning me-2"></i>{{ supplier.name }}
+            </h3>
+            {% if supplier.is_active %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Active Distributor</span>
+            {% else %}
+                <span class="badge bg-secondary">Inactive</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Authorized distillery distributor, credit parameters, and financial account ledger."</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_manage %}
+            <a href="{% url 'purchases:payment_create' %}?supplier={{ supplier.id }}" class="btn btn-outline-success btn-sm shadow-sm">
+                <i class="bi bi-cash-stack me-1"></i> Record Disbursement
+            </a>
+            <a href="{% url 'suppliers:update' supplier.pk %}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-pencil me-1"></i> Edit Profile
+            </a>
+        {% endif %}
+        <a href="{% url 'suppliers:list' %}" class="btn btn-light border btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Directory
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Liaison &amp; Directives</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Contact Details</h6>
+            </div>
+            <div class="small mb-1"><strong>Representative:</strong> {{ supplier.contact_person|default:"N/A" }}</div>
+            <div class="small mb-1"><strong>Phone:</strong> <span class="font-mono">{{ supplier.phone }}</span></div>
+            <div class="small mb-1"><strong>Email:</strong> {{ supplier.email|default:"N/A" }}</div>
+            <div class="small mb-1"><strong>Depot Address:</strong> {{ supplier.address|default:"N/A"|linebreaksbr }}</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Regulatory Mandates</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Commercial &amp; Excise</h6>
+            </div>
+            <div class="small mb-1"><strong>License / GSTIN:</strong> <span class="font-mono">{{ supplier.license_or_gstin|default:"N/A" }}</span></div>
+            <div class="small mb-1"><strong>Payment Terms:</strong> {{ supplier.payment_terms }}</div>
+            <div class="small mb-1"><strong>Partner Since:</strong> {{ supplier.created_at|date:"d M Y" }}</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-3 p-md-4 bg-white h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-2 mb-2">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.7rem;">Financial Settlement</span>
+                <h6 class="font-heading fw-bold mt-1 mb-0">Current Ledger Balance</h6>
+            </div>
+            <div class="fs-4 fw-bold price-display {% if supplier.balance > 0 %}text-danger{% else %}text-muted{% endif %} mt-1">
+                ₹{{ supplier.balance }}
+            </div>
+            <div class="small text-muted mt-1">Outstanding payable balance</div>
+            {% if can_manage and supplier.balance > 0 %}
+                <div class="mt-3">
+                    <a href="{% url 'purchases:payment_create' %}?supplier={{ supplier.id }}" class="btn btn-sm btn-danger w-100 shadow-sm">
+                        <i class="bi bi-wallet2 me-1"></i> Disburse Supplier Balance
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Purchase Orders History -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4 mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h5 class="font-heading fw-bold mb-0">
+                <i class="bi bi-cart3 text-warning me-2"></i>Purchase Orders from {{ supplier.name }}
+            </h5>
+            <span class="badge bg-light text-dark border">{{ purchase_orders|length }} Consignments</span>
+        </div>
+        <a href="{% url 'purchases:create' %}?supplier={{ supplier.id }}" class="btn btn-sm btn-outline-primary shadow-sm">
+            <i class="bi bi-cart-plus me-1"></i> Create PO
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>PO #</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Total Amount</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for po in purchase_orders %}
+                    <tr>
+                        <td class="fw-bold font-mono">
+                            <a href="{% url 'purchases:detail' po.pk %}" class="text-decoration-none text-dark">{{ po.po_number }}</a>
+                        </td>
+                        <td class="small text-muted">{{ po.order_date|date:"d M Y" }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ po.get_status_display }}</span>
+                        </td>
+                        <td class="text-end fw-bold price-display">₹{{ po.total_amount }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'purchases:detail' po.pk %}" class="btn btn-sm btn-light border py-1 px-2">
+                                <i class="bi bi-eye me-1"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-5 font-dialogue">No purchase orders found for this distributor.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Payments History -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h5 class="font-heading fw-bold mb-0">
+            <i class="bi bi-cash-coin text-warning me-2"></i>Recorded Disbursements to {{ supplier.name }}
+        </h5>
+        <span class="badge bg-light text-dark border">{{ payments|length }} Disbursements</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Payment #</th>
+                    <th>Date</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th class="text-end">Amount Paid</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pay in payments %}
+                    <tr>
+                        <td class="fw-bold font-mono">{{ pay.payment_number }}</td>
+                        <td class="small text-muted">{{ pay.payment_date|date:"d M Y" }}</td>
+                        <td class="small"><span class="badge bg-light text-dark border">{{ pay.get_payment_method_display }}</span></td>
+                        <td class="small font-mono text-muted">{{ pay.reference_number|default:"—" }}</td>
+                        <td class="text-end fw-bold price-display text-success">₹{{ pay.amount }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-5 font-dialogue">No payments recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

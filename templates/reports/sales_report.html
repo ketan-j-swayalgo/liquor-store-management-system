@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Sales Report — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-graph-up-arrow text-warning me-2"></i>Sales Analytics &amp; Revenue Ledger
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">Turnover Audit</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} &bull; "Audit transaction volume, statutory taxes, and customer settlement tenders."</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=excel" class="btn btn-outline-success btn-sm shadow-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export to Excel
+        </a>
+        <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Reports Hub
+        </a>
+    </div>
+</div>
+
+<!-- Date Filter Form -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit End Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-arrow-clockwise me-1"></i> Update Analytics
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Metrics Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Gross Revenue</div>
+            <div class="fs-4 fw-bold text-dark mt-1 price-display">₹{{ data.total_gross|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">{{ data.count }} completed receipts</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Refunds &amp; Returns</div>
+            <div class="fs-4 fw-bold text-danger mt-1 price-display">₹{{ data.total_refunds|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Returned stock vouchers</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Net Operational Sales</div>
+            <div class="fs-4 fw-bold text-success mt-1 price-display">₹{{ data.net_sales|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Gross sales minus refunds</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Excise &amp; VAT Collected</div>
+            <div class="fs-4 fw-bold text-primary mt-1 price-display">₹{{ data.total_tax|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Discounts: ₹{{ data.total_discount|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Invoices Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="font-heading fw-bold mb-0">Detailed Invoices</h5>
+        <span class="badge bg-light text-dark border">{{ data.sales|length }} Invoices</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date &amp; Time</th>
+                    <th>Cashier</th>
+                    <th>Customer</th>
+                    <th class="text-end">Subtotal</th>
+                    <th class="text-end">Tax</th>
+                    <th class="text-end">Discount</th>
+                    <th class="text-end">Grand Total</th>
+                    <th>Payment Method</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in data.sales %}
+                    <tr>
+                        <td class="fw-bold font-mono">
+                            <a href="{% url 'sales:detail' s.pk %}" class="text-decoration-none text-dark">{{ s.invoice_number }}</a>
+                        </td>
+                        <td class="small text-muted">{{ s.created_at|date:"d M Y, h:i A" }}</td>
+                        <td class="small">{{ s.cashier.username }}</td>
+                        <td class="small">{{ s.customer_name }}</td>
+                        <td class="text-end small price-display">₹{{ s.subtotal }}</td>
+                        <td class="text-end small text-muted price-display">₹{{ s.tax_amount }}</td>
+                        <td class="text-end small text-danger price-display">₹{{ s.discount_amount }}</td>
+                        <td class="text-end fw-bold text-dark price-display">₹{{ s.grand_total }}</td>
+                        <td><span class="badge bg-light text-dark border text-uppercase">{{ s.get_payment_method_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="text-center text-muted py-5 font-dialogue">No sales found in this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

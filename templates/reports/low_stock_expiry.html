@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Low Stock & Expiry Report — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Low Stock &amp; Expiry Surveillance
+            </h3>
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">Compliance Priority</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Trigger reorders before shelf depletion and enforce statutory standards to ensure zero expired stock is sold."</p>
+    </div>
+    <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Reports Hub
+    </a>
+</div>
+
+<!-- Low Stock Section -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4 mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h5 class="font-heading fw-bold mb-0 text-danger">
+                <i class="bi bi-box-seam me-2"></i>Spirits at or Below Reorder Threshold
+            </h5>
+            <span class="text-muted small font-dialogue">Needs immediate purchase requisition from distributor</span>
+        </div>
+        <span class="badge bg-danger rounded-pill">{{ low_stock_list|length }} Items</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Bottle Size</th>
+                    <th class="text-center">Current Stock</th>
+                    <th class="text-center">Reorder Threshold</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in low_stock_list %}
+                    <tr>
+                        <td class="fw-bold font-heading">
+                            <a href="{% url 'products:detail' item.product.pk %}" class="text-decoration-none text-dark">{{ item.product.name }}</a>
+                        </td>
+                        <td class="small">{{ item.product.category.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ item.product.volume_ml }}ml</span></td>
+                        <td class="text-center fw-bold text-danger font-mono">{{ item.current_stock }} units</td>
+                        <td class="text-center text-muted font-mono">{{ item.reorder_level }} units</td>
+                        <td class="text-end">
+                            <a href="{% url 'purchases:create' %}" class="btn btn-sm btn-outline-primary py-1 px-3 shadow-sm">
+                                <i class="bi bi-cart-plus me-1"></i> Reorder
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-center text-success py-5 font-dialogue"><i class="bi bi-check-circle me-1"></i> All spirits are comfortably stocked above reorder thresholds.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Expired & Near Expiry Batches -->
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm bg-white p-3 p-md-4 h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div>
+                    <h5 class="font-heading fw-bold mb-0 text-danger">
+                        <i class="bi bi-x-octagon-fill me-2"></i>Expired Batches
+                    </h5>
+                    <span class="text-muted small font-dialogue">Blocked from checkout in POS terminal</span>
+                </div>
+                <span class="badge bg-danger rounded-pill">{{ expired_batches|length }} Batches</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-custom">
+                    <thead>
+                        <tr>
+                            <th>Spirit</th>
+                            <th>Batch #</th>
+                            <th class="text-center">Quarantined Qty</th>
+                            <th>Expired On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in expired_batches %}
+                            <tr class="table-danger">
+                                <td class="fw-semibold">{{ b.product.name }}</td>
+                                <td class="small font-mono">{{ b.batch_number }}</td>
+                                <td class="text-center fw-bold font-mono">{{ b.quantity }}</td>
+                                <td class="small text-danger fw-bold font-mono">{{ b.expiry_date|date:"d M Y" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-success py-4 font-dialogue"><i class="bi bi-check2-circle me-1"></i> Zero expired stock batches in cellar.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm bg-white p-3 p-md-4 h-100" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div>
+                    <h5 class="font-heading fw-bold mb-0 text-warning">
+                        <i class="bi bi-clock-history me-2"></i>Near-Expiry Batches (Next {{ near_days }} Days)
+                    </h5>
+                    <span class="text-muted small font-dialogue">Prioritized for FEFO first-line clearance</span>
+                </div>
+                <span class="badge bg-warning text-dark rounded-pill">{{ near_expiry_batches|length }} Batches</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-custom">
+                    <thead>
+                        <tr>
+                            <th>Spirit</th>
+                            <th>Batch #</th>
+                            <th class="text-center">Active Qty</th>
+                            <th>Expiry Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in near_expiry_batches %}
+                            <tr>
+                                <td class="fw-semibold">{{ b.product.name }}</td>
+                                <td class="small font-mono">{{ b.batch_number }}</td>
+                                <td class="text-center fw-bold font-mono">{{ b.quantity }}</td>
+                                <td class="small text-warning fw-bold font-mono">{{ b.expiry_date|date:"d M Y" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4 font-dialogue">No batches expiring within the next {{ near_days }} days.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Product Categories — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-tags-fill text-warning me-2"></i>Spirits &amp; Wine Categories
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">{{ categories|length }} Classes</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Classify single malts, aged rums, grand cru wines, and artisanal craft brews."</p>
+    </div>
+    <a href="{% url 'products:list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Catalog
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm p-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="border-bottom pb-3 mb-3">
+                <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">New Classification</span>
+                <h5 class="font-heading fw-bold mt-1 mb-0">Add Category</h5>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Category Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Single Malt Scotch, Craft IPA..." required>
+                </div>
+                <button type="submit" class="btn btn-brand w-100 shadow-sm py-2">
+                    <i class="bi bi-plus-circle me-1"></i> Save Category
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm bg-white p-3 p-md-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h5 class="font-heading fw-bold mb-0">Active Cellar Categories</h5>
+                <span class="badge bg-light text-dark border">{{ categories|length }} Active</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-custom">
+                    <thead>
+                        <tr>
+                            <th>Category Name</th>
+                            <th class="text-end">Curated Products</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categories %}
+                            <tr>
+                                <td class="fw-bold font-heading">
+                                    <i class="bi bi-tag text-warning me-2"></i>{{ c.name }}
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-light text-dark border fw-semibold">{{ c.product_count }} products</span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="2" class="text-center text-muted py-5 font-dialogue">No categories created yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

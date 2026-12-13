@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Notifications & Alerts — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-bell-fill text-warning me-2"></i>System Alerts &amp; Dispatches
+            </h3>
+            {% if unread_count > 0 %}
+                <span class="badge bg-danger rounded-pill">{{ unread_count }} Unread</span>
+            {% else %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">All Caught Up</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">"Real-time cellar surveillance for low-stock thresholds, bottle expiries, and procurement alerts."</p>
+    </div>
+    {% if unread_count > 0 %}
+        <form method="post" action="{% url 'notifications:mark_all_read' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm shadow-sm">
+                <i class="bi bi-check2-all me-1"></i> Mark All as Read
+            </button>
+        </form>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-12 col-md-4">
+            <select name="type" class="form-select form-select-sm">
+                <option value="">All Alert Types</option>
+                {% for code, label in types %}
+                    <option value="{{ code }}" {% if request.GET.type == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="form-check pt-1 ms-1">
+                <input class="form-check-input" type="checkbox" name="unread" value="1" id="chkUnreadOnly" {% if request.GET.unread == '1' %}checked{% endif %} onchange="this.form.submit()">
+                <label class="form-check-label small fw-semibold text-muted" for="chkUnreadOnly">Unread Dispatches Only</label>
+            </div>
+        </div>
+        <div class="col-12 col-md-4 d-flex justify-content-md-end">
+            <button type="submit" class="btn btn-sm btn-dark w-100 w-md-auto px-4">
+                <i class="bi bi-funnel me-1"></i> Apply Filter
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Notifications List -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="list-group list-group-flush">
+        {% for n in notifications %}
+            <div class="list-group-item d-flex flex-wrap flex-md-nowrap justify-content-between align-items-start p-3 gap-3 {% if not n.is_read %}bg-light bg-opacity-75 border-start border-3 border-warning{% endif %}">
+                <div class="d-flex gap-3 align-items-start flex-grow-1">
+                    <div class="mt-1 flex-shrink-0">
+                        {% if n.notification_type == 'low_stock' %}
+                            <span class="badge bg-danger rounded-circle p-2 shadow-sm"><i class="bi bi-box-seam"></i></span>
+                        {% elif n.notification_type == 'expired' %}
+                            <span class="badge bg-danger rounded-circle p-2 shadow-sm"><i class="bi bi-x-circle"></i></span>
+                        {% elif n.notification_type == 'near_expiry' %}
+                            <span class="badge bg-warning text-dark rounded-circle p-2 shadow-sm"><i class="bi bi-clock-history"></i></span>
+                        {% elif n.notification_type == 'pending_po' %}
+                            <span class="badge bg-primary rounded-circle p-2 shadow-sm"><i class="bi bi-truck"></i></span>
+                        {% elif n.notification_type == 'supplier_due' %}
+                            <span class="badge bg-secondary rounded-circle p-2 shadow-sm"><i class="bi bi-currency-rupee"></i></span>
+                        {% else %}
+                            <span class="badge bg-info rounded-circle p-2 shadow-sm"><i class="bi bi-bell"></i></span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h6 class="font-heading fw-bold mb-0 {% if not n.is_read %}text-dark{% else %}text-muted{% endif %}">{{ n.title }}</h6>
+                            {% if not n.is_read %}
+                                <span class="badge bg-warning text-dark" style="font-size: 0.65rem; font-weight: 700;">NEW</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-muted small mb-1 mt-1">{{ n.message }}</p>
+                        <span class="text-secondary font-mono" style="font-size: 0.72rem;">
+                            <i class="bi bi-clock me-1"></i>{{ n.created_at|date:"d M Y, h:i A" }} ({{ n.created_at|timesince }} ago)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto ms-md-0">
+                    {% if n.link %}
+                        <a href="{{ n.link }}" class="btn btn-sm btn-outline-primary py-1 px-3" style="font-size: 0.8rem;">
+                            View Item &rarr;
+                        </a>
+                    {% endif %}
+                    {% if not n.is_read %}
+                        <form method="post" action="{% url 'notifications:mark_read' n.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-light border py-1 px-2 text-muted" title="Mark as read">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="p-5 text-center text-muted font-dialogue">No cellar notifications matching current criteria.</div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm m-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

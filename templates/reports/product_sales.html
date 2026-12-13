@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Product Sales Ranking — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-trophy-fill text-warning me-2"></i>Top Spirits Sales Ranking
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">Velocity Audit</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} &bull; "Identify best-selling labels, patron preference velocity, and revenue contribution."</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=excel" class="btn btn-outline-success btn-sm shadow-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export to Excel
+        </a>
+        <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Reports Hub
+        </a>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit End Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-filter me-1"></i> Rank Spirits
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Metrics Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Total Bottles Dispensed</div>
+            <div class="fs-4 fw-bold text-dark mt-1 font-heading">{{ total_qty }} units</div>
+            <div class="small text-muted mt-1">Across all categories</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Gross Product Sales Revenue</div>
+            <div class="fs-4 fw-bold text-success mt-1 price-display">₹{{ total_rev|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Total revenue generated</div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card border-0 shadow-sm bg-white overflow-hidden" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="font-heading fw-bold mb-0">Label Performance Ranking</h5>
+        <span class="badge bg-light text-dark border">{{ items|length }} Labels</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-custom">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th class="text-center">Units Sold</th>
+                    <th class="text-end">Tax Collected</th>
+                    <th class="text-end">Total Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="fw-bold font-heading">
+                            <a href="{% url 'products:detail' item.product__id %}" class="text-decoration-none text-dark">{{ item.product__name }}</a>
+                        </td>
+                        <td class="small font-mono text-muted">{{ item.product__sku }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ item.product__category__name|default:"General" }}</span></td>
+                        <td class="text-center fw-bold font-mono">{{ item.total_quantity }}</td>
+                        <td class="text-end small text-muted price-display">₹{{ item.total_tax|floatformat:2 }}</td>
+                        <td class="text-end fw-bold text-dark price-display">₹{{ item.total_revenue|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-5 font-dialogue">No product sales in this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

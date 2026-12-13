@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Profit & Loss Statement — Liquor Store Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="font-heading fw-bold mb-0">
+                <i class="bi bi-cash-coin text-warning me-2"></i>Profit &amp; Loss (P&amp;L) Statement
+            </h3>
+            <span class="badge bg-amber-subtle text-amber border-amber">Audited Trading</span>
+        </div>
+        <p class="text-muted small mb-0 mt-1 font-dialogue">Period: {{ start_date|date:"d M Y" }} to {{ end_date|date:"d M Y" }} &bull; "Comprehensive trading ledger: Net Turnover, Cost of Goods Sold (COGS), and Operating Overheads."</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&export=excel" class="btn btn-outline-success btn-sm shadow-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export to Excel
+        </a>
+        <a href="{% url 'reports:index' %}" class="btn btn-light border btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Reports Hub
+        </a>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card border-0 shadow-sm p-3 mb-4 bg-white" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted fw-semibold">Audit End Date</label>
+            <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-calculator me-1"></i> Calculate P&amp;L
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Statement Cards Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Net Operational Revenue</div>
+            <div class="fs-4 fw-bold text-dark mt-1 price-display">₹{{ data.net_revenue_ex_tax|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Excl. statutory duties</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Cost of Goods Sold (COGS)</div>
+            <div class="fs-4 fw-bold text-secondary mt-1 price-display">₹{{ data.cogs|floatformat:2 }}</div>
+            <div class="small text-muted mt-1">Direct inventory purchase cost</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Gross Trading Margin</div>
+            <div class="fs-4 fw-bold text-primary mt-1 price-display">₹{{ data.gross_profit|floatformat:2 }}</div>
+            <div class="small text-primary fw-medium mt-1 font-mono">Margin: {{ data.gross_margin_pct|floatformat:1 }}%</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card card-metric p-3" style="border-radius: 12px;">
+            <div class="text-muted small fw-semibold text-uppercase font-heading">Net Store Profit</div>
+            <div class="fs-4 fw-bold {% if data.net_profit >= 0 %}text-success{% else %}text-danger{% endif %} mt-1 price-display">
+                ₹{{ data.net_profit|floatformat:2 }}
+            </div>
+            <div class="small text-muted mt-1 font-mono">Net Margin: {{ data.net_margin_pct|floatformat:1 }}%</div>
+        </div>
+    </div>
+</div>
+
+<!-- Statement Breakdown Card -->
+<div class="card border-0 shadow-sm bg-white p-3 p-md-4 mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+    <div class="border-bottom pb-2 mb-3">
+        <span class="cellar-motto text-uppercase text-muted" style="letter-spacing: 0.12em; font-size: 0.72rem;">Executive Ledger</span>
+        <h5 class="font-heading fw-bold mt-1 mb-0">Structured Financial Statement</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle table-custom mb-0">
+            <tbody>
+                <tr class="table-light">
+                    <td colspan="2" class="fw-bold text-uppercase font-heading">1. Operational Revenue</td>
+                </tr>
+                <tr>
+                    <td class="ps-4">Gross Sales Turnover (including duties &amp; taxes)</td>
+                    <td class="text-end fw-semibold price-display">₹{{ data.total_revenue|floatformat:2 }}</td>
+                </tr>
+                <tr>
+                    <td class="ps-4 text-muted">Less: Government Taxes, Excise &amp; Statutory Duties</td>
+                    <td class="text-end text-danger price-display">-₹{{ data.tax_collected|floatformat:2 }}</td>
+                </tr>
+                <tr class="fw-bold bg-light bg-opacity-50">
+                    <td class="ps-4">Net Operational Revenue</td>
+                    <td class="text-end price-display">₹{{ data.net_revenue_ex_tax|floatformat:2 }}</td>
+                </tr>
+
+                <tr class="table-light">
+                    <td colspan="2" class="fw-bold text-uppercase font-heading">2. Direct Cost of Spirits Sold</td>
+                </tr>
+                <tr>
+                    <td class="ps-4 text-muted">Less: Cost of Goods Sold (Purchase Cost of Batch Depletions)</td>
+                    <td class="text-end text-danger price-display">-₹{{ data.cogs|floatformat:2 }}</td>
+                </tr>
+                <tr class="fw-bold table-info">
+                    <td class="ps-4">Gross Trading Profit (Margin: {{ data.gross_margin_pct|floatformat:1 }}%)</td>
+                    <td class="text-end price-display">₹{{ data.gross_profit|floatformat:2 }}</td>
+                </tr>
+
+                <tr class="table-light">
+                    <td colspan="2" class="fw-bold text-uppercase font-heading">3. Store Operating Expenses</td>
+                </tr>
+                {% for ec in data.expenses_by_cat %}
+                    <tr>
+                        <td class="ps-4">{{ ec.category__name }}</td>
+                        <td class="text-end text-muted price-display">₹{{ ec.total|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="ps-4 text-muted font-dialogue" colspan="2">No recorded operational expenses in this audit period.</td></tr>
+                {% endfor %}
+                <tr class="fw-bold bg-light bg-opacity-50">
+                    <td class="ps-4 text-danger">Total Operating Overhead</td>
+                    <td class="text-end text-danger price-display">-₹{{ data.total_expenses|floatformat:2 }}</td>
+                </tr>
+
+                <tr class="table-dark fs-5 fw-bold">
+                    <td class="font-heading">Net Business Profit (Margin: {{ data.net_margin_pct|floatformat:1 }}%)</td>
+                    <td class="text-end price-display {% if data.net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        ₹{{ data.net_profit|floatformat:2 }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
